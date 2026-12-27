@@ -1,0 +1,3335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Huff N' Puff — Vegas Cabinet (PixiJS 8)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Cinzel:wght@700;900&family=Lilita+One&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/pixi.js@8/dist/pixi.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b0706;
+      --gold: #f5c242;
+      --gold-bright: #ffe57f;
+      --gold-dark: #8a5a12;
+      --panel: rgba(20, 13, 10, 0.94);
+      --border: rgba(245, 194, 66, 0.45);
+      --text: #fff5dc;
+      --top-x: 34.3%;
+      --top-y: 18.2%;
+      --top-w: 31.4%;
+      --top-h: 28.6%;
+      --reel-x: 34.3%;
+      --reel-y: 48.0%;
+      --reel-w: 31.4%;
+      --reel-h: 28.3%;
+      --deck-x: 41.6%;
+      --deck-y: 78.8%;
+      --deck-w: 10.8%;
+      --deck-h: 5.2%;
+    }
+    * { box-sizing: border-box; user-select: none; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Chakra Petch', sans-serif;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #stage-wrap {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 45%, #2a1710 0%, #090605 78%);
+    }
+    #stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 177.78vh;
+      max-height: 56.25vw;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.88);
+      background: #120b08;
+    }
+    #stage.shake {
+      animation: cabShake 0.42s cubic-bezier(.36,.07,.19,.97) both;
+    }
+    @keyframes cabShake {
+      10%, 90% { transform: translate3d(-2px, 1px, 0); }
+      20%, 80% { transform: translate3d(3px, -2px, 0); }
+      30%, 50%, 70% { transform: translate3d(-5px, 2px, 0); }
+      40%, 60% { transform: translate3d(5px, -1px, 0); }
+    }
+    #cabinet-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+    }
+    /* Upper Top-Box Screen */
+    #top-screen {
+      position: absolute;
+      left: var(--top-x);
+      top: var(--top-y);
+      width: var(--top-w);
+      height: var(--top-h);
+      display: flex;
+      flex-direction: column;
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid rgba(245, 194, 66, 0.22);
+      background: linear-gradient(180deg, #1b0f0a, #0e0604);
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.85);
+      z-index: 4;
+    }
+    #topbox-art-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, #3a1f10, #120805);
+    }
+    #topbox-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center center;
+      display: block;
+    }
+    #status-ribbon {
+      position: absolute;
+      left: 50%;
+      bottom: 0;
+      transform: translateX(-50%);
+      z-index: 8;
+      background: linear-gradient(90deg, transparent, rgba(168, 72, 6, 0.96) 14%, rgba(245, 194, 66, 0.98) 50%, rgba(168, 72, 6, 0.96) 86%, transparent);
+      color: #1c0802;
+      font-family: 'Lilita One', cursive;
+      font-size: clamp(8px, 1vw, 15px);
+      letter-spacing: 0.06em;
+      padding: 2px 22px;
+      border-radius: 7px 7px 0 0;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+      box-shadow: 0 -2px 14px rgba(250, 204, 21, 0.55);
+    }
+    #status-ribbon.show { opacity: 1; }
+
+    #jp-strip {
+      flex: 0 0 21%;
+      min-height: 22px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 3px;
+      padding: 3px 4px;
+      background: linear-gradient(180deg, #2b1008, #120503);
+      border-top: 1.5px solid #d4af37;
+      box-shadow: inset 0 1px 2px rgba(254, 240, 138, 0.35);
+    }
+    .jp-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: 3px;
+      border: 1px solid rgba(250, 204, 21, 0.55);
+      padding: 1px 2px;
+      line-height: 1.04;
+      overflow: hidden;
+    }
+    .jp-cell.grand { border-color: #fde047; background: linear-gradient(180deg, #7f1d1d 0%, #3b0808 100%); }
+    .jp-cell.major { border-color: #f59e0b; background: linear-gradient(180deg, #7c2d12 0%, #381105 100%); }
+    .jp-cell.minor { border-color: #38bdf8; background: linear-gradient(180deg, #0c4a6e 0%, #082436 100%); }
+    .jp-cell.mini  { border-color: #34d399; background: linear-gradient(180deg, #065f46 0%, #042b20 100%); }
+    .jp-lbl {
+      font-family: 'Cinzel', serif;
+      font-weight: 900;
+      font-size: clamp(6px, 0.62vw, 10px);
+      color: #fef08a;
+      letter-spacing: 0.06em;
+    }
+    .jp-val {
+      font-size: clamp(7.5px, 0.88vw, 13px);
+      font-weight: 700;
+      color: #fff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+    }
+
+    /* Lower Main Reel Screen (PixiJS 8) */
+    #reel-screen {
+      position: absolute;
+      left: var(--reel-x);
+      top: var(--reel-y);
+      width: var(--reel-w);
+      height: var(--reel-h);
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid rgba(245, 194, 66, 0.28);
+      background: linear-gradient(180deg, #1d0e08 0%, #120805 100%);
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.9);
+      z-index: 5;
+      transition: box-shadow 0.45s ease, border-color 0.45s ease;
+    }
+    #reel-screen.bonus-active {
+      border-color: rgba(251, 146, 60, 0.9);
+      box-shadow:
+        inset 0 0 22px rgba(245, 158, 11, 0.35),
+        0 0 18px rgba(245, 158, 11, 0.45);
+    }
+    #pixi-host, #pixi-host canvas {
+      width: 100% !important;
+      height: 100% !important;
+      display: block;
+    }
+    .glass-bevel {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9;
+      background: linear-gradient(125deg, rgba(255, 248, 220, 0.06) 0%, transparent 32%, transparent 72%, rgba(255, 248, 220, 0.03) 100%);
+      box-shadow:
+        inset 0 0 14px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 rgba(254, 240, 138, 0.18);
+    }
+
+    /* Free Spins / Finale Banner inside Reel Screen */
+    #feature-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 12;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle, rgba(32, 13, 4, 0.84), rgba(8, 3, 2, 0.94));
+      opacity: 0;
+      transform: scale(0.92);
+      pointer-events: none;
+      transition: opacity 0.45s cubic-bezier(0.2, 0.85, 0.25, 1), transform 0.45s cubic-bezier(0.2, 0.85, 0.25, 1);
+      text-align: center;
+      padding: 8px 12px;
+      backdrop-filter: blur(2px);
+      overflow: hidden;
+    }
+    #feature-overlay.show { opacity: 1; transform: scale(1); pointer-events: auto; }
+    /* Side-by-side layout for Bonus Wheel so wheel & text NEVER clip at any aspect ratio */
+    #feature-overlay.wheel-mode {
+      flex-direction: row;
+      justify-content: center;
+      align-items: center;
+      gap: 4%;
+      padding: 6px 14px;
+      text-align: left;
+    }
+    #feature-copy {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 0;
+    }
+    #feature-overlay.wheel-mode #feature-copy {
+      flex: 1 1 46%;
+      align-items: flex-start;
+    }
+    #feature-title {
+      font-family: 'Lilita One', cursive;
+      font-size: clamp(14px, 2.0vw, 30px);
+      line-height: 1.08;
+      color: var(--gold-bright);
+      text-shadow: 0 2px 0 #78350f, 0 0 18px rgba(245, 194, 66, 0.85);
+      letter-spacing: 0.03em;
+    }
+    #feature-overlay.wheel-mode #feature-title {
+      font-size: clamp(12px, 1.55vw, 22px);
+    }
+    #feature-overlay.show #feature-title {
+      animation: titlePop 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.35) both;
+    }
+    @keyframes titlePop {
+      0%   { transform: scale(0.75); }
+      70%  { transform: scale(1.08); }
+      100% { transform: scale(1.0); }
+    }
+    #feature-sub {
+      font-size: clamp(9px, 0.95vw, 14px);
+      line-height: 1.25;
+      color: #fff3d1;
+      margin-top: 4px;
+    }
+
+    /* Bonus Wheel inside Reel Screen overlay (height-locked so it NEVER overflows) */
+    #wheel-wrap {
+      display: none;
+      position: relative;
+      height: 82%;
+      max-height: 82%;
+      aspect-ratio: 1 / 1;
+      width: auto;
+      flex: 0 0 auto;
+      margin: 4px 0 0 0;
+      transform: scale(0.7);
+      opacity: 0;
+      transition: transform 0.55s cubic-bezier(0.2, 0.9, 0.28, 1.25), opacity 0.4s ease;
+    }
+    #wheel-wrap.show { display: block; }
+    #wheel-wrap.visible { transform: scale(1); opacity: 1; }
+    #wheel-wrap.win-celebrate #wheel-disc {
+      animation: wheelWinGlow 0.55s ease-in-out infinite alternate;
+    }
+    @keyframes wheelWinGlow {
+      from { filter: brightness(1.0); }
+      to   { filter: brightness(1.32); }
+    }
+    #wheel-pointer {
+      position: absolute;
+      top: -5px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 7px solid transparent;
+      border-right: 7px solid transparent;
+      border-top: 12px solid #fef08a;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.9));
+      z-index: 4;
+      transform-origin: center top;
+    }
+    #wheel-pointer.tick {
+      animation: ptrTick 0.14s ease-out;
+    }
+    @keyframes ptrTick {
+      0%   { transform: translateX(-50%) rotate(0deg); }
+      40%  { transform: translateX(-50%) rotate(-18deg); }
+      100% { transform: translateX(-50%) rotate(0deg); }
+    }
+    #wheel-disc {
+      width: 100%;
+      height: 100%;
+      border-radius: 999px;
+      border: 1.5px solid rgba(245, 194, 66, 0.7);
+      box-shadow: 0 0 16px rgba(245, 194, 66, 0.55);
+      position: relative;
+      overflow: hidden;
+      background: #1a0d07;
+    }
+    #wheel-disc.gold {
+      border-color: rgba(253, 224, 71, 0.8);
+      box-shadow: 0 0 22px rgba(250, 204, 21, 0.8);
+    }
+    #wheel-disc.diamond {
+      border-color: rgba(125, 211, 252, 0.85);
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.85);
+    }
+    #wheel-hub {
+      display: none; /* Built-in custom gear/diamond hub inside each Nano Banana wheel face! */
+    }
+    #wheel-face-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 999px;
+      transform: scale(1.13); /* trim outer black margin so the sleek thin rim sits right on the edge */
+      pointer-events: none;
+      z-index: 1;
+    }
+    #wheel-labels {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+    }
+    .wheel-lbl {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 44%;
+      text-align: right;
+      padding-right: 6.5%;
+      font-family: 'Lilita One', sans-serif;
+      font-size: clamp(6px, 0.56vw, 8.8px);
+      font-weight: 400;
+      color: #fffef5;
+      text-shadow:
+        -1px -1px 0 #1c0802,
+         1px -1px 0 #1c0802,
+        -1px  1px 0 #1c0802,
+         1px  1px 0 #1c0802,
+         0    2px 4px rgba(0, 0, 0, 0.95);
+      transform-origin: 0% 50%;
+      white-space: nowrap;
+      letter-spacing: 0.02em;
+    }
+    #wheel-rim-img { display: none; }
+    #wheel-wrap.win-celebrate #wheel-face-img {
+      animation: rimPulse 0.42s ease-in-out infinite alternate;
+    }
+    @keyframes rimPulse {
+      from { filter: brightness(1.0) saturate(1.08); }
+      to   { filter: brightness(1.30) saturate(1.25); }
+    }
+
+    /* Escalating Big Win Celebration Popup (6x / 15x / 35x / 75x / 200x+) */
+    #win-celebrate {
+      position: absolute;
+      inset: 0;
+      z-index: 18;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transform: scale(0.86);
+      pointer-events: none;
+      transition: opacity 0.35s ease, transform 0.38s cubic-bezier(0.2, 0.9, 0.25, 1.25);
+      cursor: pointer;
+      overflow: hidden;
+      background: #140804;
+    }
+    #win-celebrate.show {
+      opacity: 1;
+      transform: scale(1);
+      pointer-events: auto;
+    }
+    #win-celebrate-bg {
+      position: absolute;
+      inset: -2%;
+      width: 104%;
+      height: 104%;
+      object-fit: cover;
+      pointer-events: none;
+      z-index: 0;
+      animation: winBgPulse 2.4s ease-in-out infinite alternate;
+    }
+    @keyframes winBgPulse {
+      from { transform: scale(1.0); }
+      to   { transform: scale(1.06); }
+    }
+    #win-celebrate-content {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      padding: 8px 14px;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
+    }
+    #wc-title {
+      font-family: 'Lilita One', cursive;
+      font-size: clamp(18px, 2.5vw, 38px);
+      line-height: 1.05;
+      color: #fef08a;
+      letter-spacing: 0.04em;
+      text-shadow:
+        -2px -2px 0 #3b1003,
+         2px -2px 0 #3b1003,
+        -2px  2px 0 #3b1003,
+         2px  2px 0 #3b1003,
+         0 0 22px rgba(250, 204, 21, 0.9);
+      animation: wcPop 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.3) infinite alternate;
+    }
+    @keyframes wcPop {
+      from { transform: scale(1.0); }
+      to   { transform: scale(1.07); }
+    }
+    #wc-msg {
+      font-size: clamp(9px, 1.05vw, 15px);
+      font-weight: 700;
+      color: #fff7df;
+      margin-top: 2px;
+      letter-spacing: 0.03em;
+    }
+    #wc-amount {
+      font-family: 'Lilita One', cursive;
+      font-size: clamp(20px, 2.7vw, 42px);
+      color: #4ade80;
+      margin-top: 2px;
+      text-shadow:
+        -2px -2px 0 #072914,
+         2px -2px 0 #072914,
+        -2px  2px 0 #072914,
+         2px  2px 0 #072914,
+         0 0 22px rgba(74, 222, 128, 0.85);
+    }
+    #wc-mult {
+      display: inline-block;
+      margin-top: 3px;
+      padding: 1px 10px;
+      border-radius: 999px;
+      background: rgba(15, 7, 3, 0.72);
+      border: 1px solid rgba(253, 224, 71, 0.7);
+      font-size: clamp(8px, 0.8vw, 12px);
+      font-weight: 700;
+      color: #fde68a;
+    }
+
+    /* Dramatic golden flash transition inside reel screen */
+    #screen-flash {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      pointer-events: none;
+      background: radial-gradient(circle, #fef08a 0%, #f59e0b 55%, rgba(245, 158, 11, 0) 100%);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    #screen-flash.show { opacity: 0.85; }
+
+    /* Animated Big Bad Wolf blowing gust (Nano Banana wolf-blow.jpg, screen-blended cleanly) */
+    #wolf-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 13;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      opacity: 0;
+      transform: translateX(-38%) scale(0.95);
+      transition: opacity 0.35s ease, transform 0.65s cubic-bezier(0.2, 0.9, 0.25, 1);
+      overflow: hidden;
+    }
+    #wolf-overlay.show {
+      opacity: 1;
+      transform: translateX(-4%) scale(1.06);
+    }
+    #wolf-overlay img {
+      width: 112%;
+      height: 112%;
+      object-fit: cover;
+      mix-blend-mode: screen;
+      filter: contrast(1.15) saturate(1.18);
+    }
+
+    /* Recessed Dashboard LED Meters inside the 3 physical cabinet bezel windows */
+    .deck-panel {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: linear-gradient(180deg, rgba(10, 6, 4, 0.94), rgba(20, 11, 7, 0.94));
+      border: 1px solid rgba(245, 194, 66, 0.42);
+      border-radius: 4px;
+      padding: 0 3px;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.95);
+      z-index: 6;
+      font-size: clamp(5px, 0.46vw, 8px);
+      color: #e6c677;
+      letter-spacing: 0.04em;
+      overflow: hidden;
+    }
+    #deck-credits-box {
+      left: 34.5%;
+      top: 78.4%;
+      width: 6.4%;
+      height: 4.5%;
+    }
+    #deck-win-box {
+      left: 58.9%;
+      top: 78.4%;
+      width: 6.5%;
+      height: 4.5%;
+    }
+    #deck-screen {
+      position: absolute;
+      left: var(--deck-x);
+      top: var(--deck-y);
+      width: var(--deck-w);
+      height: var(--deck-h);
+      display: grid;
+      grid-template-columns: 0.85fr 1.15fr 1fr;
+      align-items: center;
+      text-align: center;
+      background: linear-gradient(180deg, rgba(10, 6, 4, 0.94), rgba(20, 11, 7, 0.94));
+      border: 1px solid rgba(245, 194, 66, 0.45);
+      border-radius: 4px;
+      padding: 0 3px;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.95);
+      z-index: 6;
+      font-size: clamp(4.8px, 0.42vw, 7.5px);
+      color: #e6c677;
+      letter-spacing: 0.03em;
+      overflow: hidden;
+    }
+    .meter-val {
+      display: block;
+      font-weight: 700;
+      font-size: clamp(6.5px, 0.68vw, 11.5px);
+      color: #fef08a;
+      line-height: 1.08;
+      white-space: nowrap;
+    }
+    .meter-val.win { color: #4ade80; }
+    .meter-val.info { color: #7dd3fc; font-size: clamp(6px, 0.58vw, 9.8px); }
+    .meter-val.info.fs-on { color: #fb923c; }
+
+    /* Physical Deck Hotspots — light highlight only, zero extra text overlay */
+    .hotspot {
+      position: absolute;
+      z-index: 15;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      cursor: pointer;
+      color: transparent !important;
+      font-size: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.14s, border-color 0.14s, box-shadow 0.14s, transform 0.08s;
+    }
+    .hotspot:hover {
+      background: rgba(250, 204, 21, 0.12);
+      border-color: rgba(250, 204, 21, 0.42);
+      box-shadow: 0 0 8px rgba(250, 204, 21, 0.25);
+    }
+    .hotspot:active { transform: scale(0.96); }
+    .hotspot.spin-spot { border-radius: 999px; }
+    .hotspot.spin-spot:hover {
+      background: rgba(74, 222, 128, 0.14);
+      border-color: rgba(74, 222, 128, 0.5);
+      box-shadow: 0 0 10px rgba(74, 222, 128, 0.3);
+    }
+    .show-hitboxes .hotspot {
+      background: rgba(250, 204, 21, 0.12);
+      border: 1px solid rgba(253, 224, 71, 0.55);
+    }
+    .show-hitboxes .hotspot.spin-spot {
+      background: rgba(74, 222, 128, 0.14);
+      border-color: rgba(74, 222, 128, 0.65);
+    }
+
+    /* Drag-to-Fit Handles */
+    .fit-badge {
+      display: none;
+      position: absolute;
+      left: 6px;
+      top: 6px;
+      z-index: 21;
+      background: rgba(14, 165, 233, 0.92);
+      color: #061826;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      pointer-events: none;
+    }
+    .resize-handle {
+      display: none;
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 18px;
+      height: 18px;
+      background: linear-gradient(135deg, transparent 40%, var(--gold) 40%);
+      cursor: nwse-resize;
+      z-index: 22;
+    }
+    .fit-mode .fit-badge, .fit-mode .resize-handle { display: block; }
+    .fit-mode #top-screen, .fit-mode #reel-screen {
+      outline: 2px dashed #4de8ff;
+      cursor: move;
+    }
+
+    /* Top-left Materials Pill (feeds future Farm / City / Home / Casino) */
+    #materials-hud {
+      position: fixed;
+      top: 10px;
+      left: 12px;
+      z-index: 30;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+    .mat-pill { display: inline-flex; align-items: center; gap: 3px; color: #fde68a; }
+    .fs-pill {
+      background: linear-gradient(90deg, #b91c1c, #ea580c);
+      color: #fff;
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-size: 11px;
+      display: none;
+    }
+    .fs-pill.show { display: inline-flex; }
+
+    /* Toolbar */
+    #toolbar {
+      position: fixed;
+      top: 10px;
+      right: 12px;
+      z-index: 30;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .btn {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: border-color 0.15s, background 0.15s, transform 0.08s;
+    }
+    .btn:hover { border-color: var(--gold); background: rgba(38, 22, 14, 0.96); }
+    .btn:active { transform: scale(0.96); }
+    .btn.active { background: rgba(180, 110, 16, 0.92); color: #160a03; border-color: #fff0b8; }
+
+    #quick-deck {
+      position: fixed;
+      right: 14px;
+      bottom: 14px;
+      z-index: 30;
+      display: flex;
+      gap: 6px;
+    }
+    .spin-btn {
+      background: linear-gradient(180deg, #ffd454, #c57d10);
+      color: #190d04;
+      border-color: #fff0b8;
+      padding-left: 16px;
+      padding-right: 16px;
+    }
+    .spin-btn:hover { background: linear-gradient(180deg, #ffe27c, #d98e1a); }
+
+    dialog {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--gold);
+      border-radius: 14px;
+      max-width: 580px;
+      width: 92vw;
+      padding: 18px 20px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
+    }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.65); }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; align-items: center; }
+    label.slider { display: flex; flex-direction: column; font-size: 11px; width: 48%; gap: 2px; color: #f6e2b3; }
+    input[type="range"] { accent-color: var(--gold); }
+    #status-toast {
+      position: fixed;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      background: rgba(16, 10, 7, 0.92);
+      border: 1px solid var(--gold);
+      padding: 6px 15px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      z-index: 25;
+      pointer-events: none;
+      white-space: nowrap;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
+    }
+    .hint { font-size: 11px; color: #d6c3a5; opacity: 0.9; }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      font-size: 12px;
+      margin: 10px 0;
+    }
+    .stat-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(245, 194, 66, 0.28);
+      border-radius: 8px;
+      padding: 7px 10px;
+    }
+    .stat-card b { color: var(--gold); display: block; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div id="stage-wrap">
+    <div id="stage">
+      <img id="cabinet-bg" src="./assets/cabinet-room.webp" alt="Cabinet Room" />
+
+      <div id="top-screen" data-box="top">
+        <div class="fit-badge">TOP BOX (drag)</div>
+        <div id="topbox-art-wrap">
+          <img id="topbox-img" src="./assets/topbox-banner.webp" alt="Top-Box Art" />
+          <div id="status-ribbon"></div>
+        </div>
+        <div id="jp-strip">
+          <div class="jp-cell grand"><span class="jp-lbl">GRAND</span><span class="jp-val" id="jp-grand">$10,000.00</span></div>
+          <div class="jp-cell major"><span class="jp-lbl">MAJOR</span><span class="jp-val" id="jp-major">$1,250.00</span></div>
+          <div class="jp-cell minor"><span class="jp-lbl">MINOR</span><span class="jp-val" id="jp-minor">$150.00</span></div>
+          <div class="jp-cell mini"><span class="jp-lbl">MINI</span><span class="jp-val" id="jp-mini">$30.00</span></div>
+        </div>
+        <div class="resize-handle" data-target="top"></div>
+      </div>
+
+      <div id="reel-screen" data-box="reel">
+        <div class="fit-badge">REELS (drag)</div>
+        <div id="pixi-host"></div>
+        <div class="glass-bevel"></div>
+        <div id="wolf-overlay"><img src="./assets/wolf-blow.jpg" alt="Wolf Blowing" /></div>
+        <div id="screen-flash"></div>
+        <div id="win-celebrate" title="Click to continue">
+          <img id="win-celebrate-bg" src="./assets/win-big.jpg" alt="" />
+          <div id="win-celebrate-content">
+            <div id="wc-title">BIG WIN!</div>
+            <div id="wc-msg">Congrats! You Won</div>
+            <div id="wc-amount">$0.00</div>
+            <div id="wc-mult">10.0× BET</div>
+          </div>
+        </div>
+        <div id="feature-overlay">
+          <div id="wheel-wrap">
+            <div id="wheel-pointer"></div>
+            <div id="wheel-disc">
+              <img id="wheel-face-img" src="./assets/wheel-steel.jpg" alt="" />
+              <div id="wheel-labels"></div>
+            </div>
+            <div id="wheel-hub">⚙️</div>
+          </div>
+          <div id="feature-copy">
+            <div id="feature-title">FREE SPINS!</div>
+            <div id="feature-sub">Hard Hats build Straw → Stick → Brick!</div>
+          </div>
+        </div>
+        <div class="resize-handle" data-target="reel"></div>
+      </div>
+
+      <div id="deck-credits-box" class="deck-panel">
+        CREDITS<span class="meter-val" id="m-credits">$1,000.00</span>
+      </div>
+      <div id="deck-screen">
+        <div>DENOM<span class="meter-val" id="m-denom">1¢</span></div>
+        <div><span id="m-info-lbl">WAYS</span><span class="meter-val info" id="m-info">243</span></div>
+        <div>BET<span class="meter-val" id="m-bet">$1.50</span></div>
+      </div>
+      <div id="deck-win-box" class="deck-panel">
+        WIN<span class="meter-val win" id="m-win">$0.00</span>
+      </div>
+
+      <!-- 6 Physical Button-Deck Hotspots matching cabinet-room.webp -->
+      <button class="hotspot" id="hs-stop" style="left:36.2%;top:88.9%;width:3.6%;height:3.6%;" aria-label="Stop Auto / Slam Stop"></button>
+      <button class="hotspot" id="hs-auto" style="left:41.2%;top:88.8%;width:3.6%;height:4.2%;" aria-label="Toggle Auto Spin"></button>
+      <button class="hotspot" id="hs-bet" style="left:45.3%;top:88.8%;width:3.6%;height:4.2%;" aria-label="Select Denom and Bet"></button>
+      <button class="hotspot" id="hs-max" style="left:49.4%;top:88.8%;width:3.6%;height:4.2%;" aria-label="Max Bet"></button>
+      <button class="hotspot" id="hs-cash" style="left:53.3%;top:88.8%;width:3.6%;height:4.2%;" aria-label="Cash Out / Bank Info"></button>
+      <button class="hotspot spin-spot" id="hs-spin" style="left:58.5%;top:87.8%;width:6.0%;height:5.8%;" aria-label="Spin"></button>
+    </div>
+  </div>
+
+  <!-- Building Materials & Free Spins HUD (shared save for future City/Farm/Home/Casino) -->
+  <div id="materials-hud" title="Materials earned from Hard Hat frames & Wolf Blowdown — saved for your Farm, City & Home!">
+    <span class="mat-pill">🌾 <span id="mat-straw">0</span></span>
+    <span class="mat-pill">🪵 <span id="mat-wood">0</span></span>
+    <span class="mat-pill">🧱 <span id="mat-brick">0</span></span>
+    <span class="fs-pill" id="fs-badge">FS: 0</span>
+  </div>
+
+  <div id="status-toast">Ready — 243-Ways Huff N' Puff (Space to Spin)</div>
+
+  <div id="toolbar">
+    <button class="btn" id="btn-fit">🎯 Fit Screens</button>
+    <button class="btn" id="btn-hitboxes">⬜ Hitboxes</button>
+    <button class="btn" id="btn-art">🎨 Art</button>
+    <button class="btn" id="btn-math">📊 Math</button>
+    <button class="btn" id="btn-mute">🔊</button>
+    <input id="vol" type="range" min="0" max="1" step="0.05" value="0.80" style="width:70px;" title="Volume" />
+  </div>
+
+  <div id="quick-deck">
+    <button class="btn" id="q-auto">AUTO</button>
+    <button class="btn" id="q-minus">-</button>
+    <button class="btn" id="q-plus">+</button>
+    <button class="btn" id="q-max">MAX</button>
+    <button class="btn" id="q-add">+$1K</button>
+    <button class="btn spin-btn" id="q-spin">SPIN</button>
+  </div>
+
+  <dialog id="art-dialog">
+    <h3 style="margin:0 0 6px;">Art &amp; Screen Calibration</h3>
+    <div class="hint">Tip: Click <b>Fit Screens</b> on the main view to drag &amp; resize boxes directly over the cabinet glass.</div>
+    <div class="row">
+      <button class="btn" id="preset-cabinet">Matched Cabinet</button>
+      <button class="btn" id="preset-snug">Snug (35%)</button>
+      <button class="btn" id="preset-wide">Wide Fill (50%)</button>
+      <button class="btn" id="toggle-fit-mode">Top-Box: Cover</button>
+    </div>
+    <div class="row">
+      <label class="btn">🏛️ Cabinet <input type="file" id="up-cabinet" accept="image/*" hidden /></label>
+      <label class="btn">🖼️ Top-Box <input type="file" id="up-topbox" accept="image/*" hidden /></label>
+      <label class="btn">🎨 5×3 Symbols <input type="file" id="up-symbols" accept="image/*" hidden /></label>
+      <button class="btn" id="export-pack">📦 Export Pack</button>
+      <label class="btn">📥 Import Pack <input type="file" id="import-pack" accept=".json" hidden /></label>
+      <button class="btn" id="reset-art">↺ Reset Default Art</button>
+    </div>
+    <div class="row" id="sliders"></div>
+    <div class="row" style="justify-content:flex-end;">
+      <button class="btn" onclick="document.getElementById('art-dialog').close()">Close</button>
+    </div>
+  </dialog>
+
+  <dialog id="bet-dialog" style="max-width:410px;text-align:center;">
+    <h3 style="margin:0 0 6px;color:var(--gold);">Select Denom &amp; Bet</h3>
+    <div class="hint" style="margin-bottom:6px;">Denomination:</div>
+    <div id="denom-grid" style="display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-bottom:12px;">
+      <button class="btn denom-pick" data-denom="1¢">1¢</button>
+      <button class="btn denom-pick" data-denom="2¢">2¢</button>
+      <button class="btn denom-pick" data-denom="5¢">5¢</button>
+      <button class="btn denom-pick" data-denom="10¢">10¢</button>
+      <button class="btn denom-pick" data-denom="25¢">25¢</button>
+      <button class="btn denom-pick" data-denom="$1">$1</button>
+    </div>
+    <div class="hint" style="margin-bottom:6px;">Total Bet per Spin:</div>
+    <div id="bet-grid" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:6px 0 12px;"></div>
+    <div class="row" style="justify-content:center;margin-top:8px;">
+      <button class="btn" onclick="document.getElementById('bet-dialog').close()">Close</button>
+    </div>
+  </dialog>
+
+  <dialog id="auto-dialog" style="max-width:340px;text-align:center;">
+    <h3 style="margin:0 0 6px;color:var(--gold);">Auto Spin</h3>
+    <div class="hint" style="margin-bottom:10px;">Choose how many spins to run (Free Spins don't count against it):</div>
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0;">
+      <button class="btn auto-pick" data-count="5">5</button>
+      <button class="btn auto-pick" data-count="10">10</button>
+      <button class="btn auto-pick" data-count="15">15</button>
+      <button class="btn auto-pick" data-count="30">30</button>
+      <button class="btn auto-pick" data-count="50">50</button>
+    </div>
+    <div class="row" style="justify-content:center;margin-top:12px;">
+      <button class="btn" onclick="document.getElementById('auto-dialog').close()">Cancel</button>
+    </div>
+  </dialog>
+
+  <dialog id="math-dialog">
+    <h3 style="margin:0 0 6px;">Math, Features &amp; World Save</h3>
+    <p style="font-size:12.5px;line-height:1.5;margin:6px 0;">
+      <b>243-Ways Adjacent Pays</b> with Wolf <b>WILD</b> substitution.
+      <b>6+ Hard Hats</b> trigger <b>6 Free Spins</b> (<b>+1</b> spin on 3+ Hard Hats during free spins, capped at 12 total) with Straw → Stick → Brick frames and the <b>Wolf Blowdown Finale</b>.
+      <b>3+ Buzz Saws</b> (with rare <b>Gold</b> / ultra-rare <b>Diamond</b> only on the <i>last</i> saw) spin the <b>Bonus Wheel</b> — winning a Buzz Saw / Super / Ultra / Mansions feature slides the saws right to stamp extra starting houses before the same <b>6 Free Spins</b>!
+    </p>
+    <div class="stats-grid">
+      <div class="stat-card">Spins<b id="st-spins">0</b></div>
+      <div class="stat-card">RTP (Session)<b id="st-rtp">—</b></div>
+      <div class="stat-card">Wagered<b id="st-wagered">$0.00</b></div>
+      <div class="stat-card">Returned<b id="st-returned">$0.00</b></div>
+      <div class="stat-card">Biggest Win<b id="st-bigwin">$0.00</b></div>
+      <div class="stat-card">Free Spins Triggered<b id="st-bonuses">0</b></div>
+    </div>
+    <div class="row" style="justify-content:space-between;">
+      <div class="row" style="margin:0;">
+        <button class="btn" id="btn-test-bonus">🎁 Demo Free Spins</button>
+        <button class="btn" id="btn-test-saws">⚙️ Demo Buzzsaws</button>
+        <button class="btn" id="btn-test-win">🎉 Demo Win Tiers</button>
+        <button class="btn" id="btn-reset-save">↺ Reset Bankroll</button>
+      </div>
+      <button class="btn" onclick="document.getElementById('math-dialog').close()">Close</button>
+    </div>
+  </dialog>
+
+  <script>
+    const DB_NAME = 'HuffNPuffCabinetDB', STORE = 'assets';
+    const PROFILE_KEY = 'huff_world_profile_v1';
+    const DEFAULT_ASSETS = {
+      cabinet: './assets/cabinet-room.webp',
+      topbox: './assets/topbox-banner.webp',
+      symbols: './assets/symbols-5x3.webp'
+    };
+    const PRESETS = {
+      cabinet: { topX: 34.3, topY: 18.2, topW: 31.4, topH: 28.6, reelX: 34.3, reelY: 48.0, reelW: 31.4, reelH: 28.3 },
+      snug:    { topX: 32.8, topY: 19.2, topW: 34.4, topH: 22.8, reelX: 32.6, reelY: 47.6, reelW: 34.8, reelH: 26.8 },
+      wide:    { topX: 25.2, topY: 18.2, topW: 49.6, topH: 31.0, reelX: 24.8, reelY: 50.4, reelW: 50.4, reelH: 31.4 }
+    };
+    const BETS = [0.10, 0.20, 0.40, 0.60, 0.80, 1.00, 1.50, 3.00, 5.00, 10.00, 15.00, 30.00, 50.00, 80.00, 100.00];
+    // Symbol IDs match symbols-5x3.webp row-major (5 cols x 3 rows):
+    // 0:Wolf WILD, 1:Suit Pig, 2:Blue Pig, 3:Green Pig, 4:Toolbox
+    // 5:Tape Measure, 6:Steel Saw, 7:Gold Saw, 8:Diamond Saw, 9:Hard Hat
+    // 10:A, 11:K, 12:Q, 13:J, 14:10
+    const PAYS = [5, 3.2, 2.4, 1.8, 1.4, 1.2, 1.0, 1.5, 2.5, 0.8, 0.7, 0.6, 0.5, 0.4, 0.35];
+    // Tight authentic Huff N' Puff reel weights:
+    // Gold (7) & Diamond (8) buzzsaws are NEVER picked normally — only rolled on the LAST (3rd+) buzzsaw!
+    const WEIGHTS =    [3, 5, 6, 7, 8, 9, 4, 0, 0, 4, 15, 16, 17, 18, 19];
+    const FS_WEIGHTS = [4, 5, 6, 7, 8, 9, 0, 0, 0, 10, 15, 16, 17, 18, 19];
+    const WEIGHT_SUM = WEIGHTS.reduce((a, b) => a + b, 0);
+    const FS_WEIGHT_SUM = FS_WEIGHTS.reduce((a, b) => a + b, 0);
+    const MAX_BONUS_SPINS = 12;
+    // Bet-scaled Jackpot Words (multipliers of bet + progressive bonus pool!)
+    const JP_MULTS = { grand: 5000, major: 800, minor: 100, mini: 20 };
+
+    const defaultProfile = () => ({
+      credits: 1000,
+      betIdx: 6, // $1.50 default
+      denom: '1¢',
+      spins: 0,
+      wagered: 0,
+      returned: 0,
+      bigWin: 0,
+      bonuses: 0,
+      materials: { straw: 0, wood: 0, brick: 0 },
+      jpBonus: { grand: 0, major: 0, minor: 0, mini: 0 },
+      frames: Array.from({ length: 5 }, () => [0, 0, 0])
+    });
+
+    const loadProfile = () => {
+      try {
+        const raw = localStorage.getItem(PROFILE_KEY);
+        if (!raw) return defaultProfile();
+        const p = JSON.parse(raw);
+        return {
+          ...defaultProfile(),
+          ...p,
+          materials: { straw: 0, wood: 0, brick: 0, ...(p.materials || {}) },
+          jpBonus: { grand: 0, major: 0, minor: 0, mini: 0, ...(p.jpBonus || {}) },
+          denom: p.denom || '1¢',
+          betIdx: Math.max(0, Math.min(BETS.length - 1, Number(p.betIdx ?? 6))),
+          // Houses only exist during a bonus, so always start base game with a clean grid
+          frames: Array.from({ length: 5 }, () => [0, 0, 0])
+        };
+      } catch { return defaultProfile(); }
+    };
+
+    const getJackpotValue = (tier, bet = BETS[profile.betIdx]) =>
+      +(bet * (JP_MULTS[tier] + (profile.jpBonus[tier] || 0))).toFixed(2);
+
+    const profile = loadProfile();
+    const saveProfile = () => {
+      try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch {}
+    };
+
+    const state = {
+      win: profile.lastWin || 0,
+      spinning: false,
+      slamRequested: false,
+      auto: false,
+      autoLeft: 0,
+      muted: false,
+      freeSpins: 0,
+      fsPlayed: 0,
+      bonusType: '', // '', 'HAT', 'SAW', 'SUPER_SAW', 'ULTRA_SAW', 'MANSIONS'
+      inFreeSpins: false,
+      inBlowdown: false,
+      iconZoom: 0.96,
+      topCover: true,
+      cal: { ...PRESETS.cabinet }
+    };
+
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const fmt = (n) => '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const toast = (m) => { document.getElementById('status-toast').textContent = m; };
+    let ribbonTimer;
+    const showRibbon = (msg, ms = 2400) => {
+      const el = document.getElementById('status-ribbon');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(ribbonTimer);
+      if (ms > 0) ribbonTimer = setTimeout(() => el.classList.remove('show'), ms);
+    };
+    const showOverlay = (title, sub) => {
+      document.getElementById('feature-title').textContent = title;
+      document.getElementById('feature-sub').textContent = sub;
+      document.getElementById('feature-overlay').classList.add('show');
+    };
+    const hideOverlay = () => document.getElementById('feature-overlay').classList.remove('show');
+    const shakeCabinet = () => {
+      const s = document.getElementById('stage');
+      s.classList.remove('shake');
+      void s.offsetWidth;
+      s.classList.add('shake');
+    };
+
+    const syncMeters = () => {
+      document.getElementById('m-credits').textContent = fmt(profile.credits);
+      document.getElementById('m-denom').textContent = profile.denom || '1¢';
+      document.getElementById('m-bet').textContent = fmt(BETS[profile.betIdx]);
+      document.getElementById('m-win').textContent = fmt(state.win);
+      const mInfoLbl = document.getElementById('m-info-lbl');
+      const mInfo = document.getElementById('m-info');
+      if (state.freeSpins > 0 || state.inFreeSpins) {
+        mInfoLbl.textContent = 'FREE SPINS';
+        mInfo.textContent = `${state.freeSpins} LEFT`;
+        mInfo.classList.add('fs-on');
+      } else if (state.auto) {
+        mInfoLbl.textContent = 'AUTO';
+        mInfo.textContent = `${state.autoLeft} LEFT`;
+        mInfo.classList.remove('fs-on');
+      } else {
+        mInfoLbl.textContent = 'WAYS';
+        mInfo.textContent = '243';
+        mInfo.classList.remove('fs-on');
+      }
+      document.getElementById('jp-grand').textContent = fmt(getJackpotValue('grand'));
+      document.getElementById('jp-major').textContent = fmt(getJackpotValue('major'));
+      document.getElementById('jp-minor').textContent = fmt(getJackpotValue('minor'));
+      document.getElementById('jp-mini').textContent = fmt(getJackpotValue('mini'));
+      document.getElementById('mat-straw').textContent = profile.materials.straw;
+      document.getElementById('mat-wood').textContent = profile.materials.wood;
+      document.getElementById('mat-brick').textContent = profile.materials.brick;
+      const fsBadge = document.getElementById('fs-badge');
+      fsBadge.textContent = `FS: ${state.freeSpins}`;
+      fsBadge.classList.toggle('show', state.freeSpins > 0 || state.inFreeSpins);
+      document.getElementById('st-spins').textContent = profile.spins;
+      document.getElementById('st-wagered').textContent = fmt(profile.wagered);
+      document.getElementById('st-returned').textContent = fmt(profile.returned);
+      document.getElementById('st-bigwin').textContent = fmt(profile.bigWin);
+      document.getElementById('st-bonuses').textContent = profile.bonuses;
+      document.getElementById('st-rtp').textContent = profile.wagered > 0 ? ((profile.returned / profile.wagered) * 100).toFixed(1) + '%' : '—';
+      const qAuto = document.getElementById('q-auto');
+      qAuto.classList.toggle('active', state.auto);
+      qAuto.textContent = state.auto ? `AUTO (${state.autoLeft})` : 'AUTO';
+      saveProfile();
+    };
+
+    const applyCal = () => {
+      const r = document.documentElement.style, c = state.cal;
+      r.setProperty('--top-x', c.topX + '%'); r.setProperty('--top-y', c.topY + '%');
+      r.setProperty('--top-w', c.topW + '%'); r.setProperty('--top-h', c.topH + '%');
+      r.setProperty('--reel-x', c.reelX + '%'); r.setProperty('--reel-y', c.reelY + '%');
+      r.setProperty('--reel-w', c.reelW + '%'); r.setProperty('--reel-h', c.reelH + '%');
+      document.getElementById('topbox-img').style.objectFit = state.topCover ? 'cover' : 'contain';
+    };
+
+    const buildSliders = () => {
+      const host = document.getElementById('sliders');
+      host.innerHTML = '';
+      ['topX', 'topY', 'topW', 'topH', 'reelX', 'reelY', 'reelW', 'reelH'].forEach((k) => {
+        const lbl = document.createElement('label');
+        lbl.className = 'slider';
+        const max = k.endsWith('W') || k.endsWith('X') ? 85 : 80;
+        lbl.innerHTML = `<div>${k}: <span>${state.cal[k].toFixed(1)}%</span></div><input type="range" min="0" max="${max}" step="0.1" value="${state.cal[k]}" />`;
+        const inp = lbl.querySelector('input');
+        inp.oninput = () => {
+          state.cal[k] = Number(inp.value);
+          lbl.querySelector('span').textContent = state.cal[k].toFixed(1) + '%';
+          applyCal();
+          dbPut('cal', state.cal).catch(() => {});
+        };
+        host.appendChild(lbl);
+      });
+    };
+
+    // IndexedDB helpers (safe even if blocked in private mode)
+    let dbPromise;
+    const openDB = () => dbPromise || (dbPromise = new Promise((res, rej) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore(STORE);
+      req.onsuccess = () => res(req.result);
+      req.onerror = () => rej(req.error);
+    }));
+    const dbPut = async (k, v) => {
+      const db = await openDB();
+      return new Promise((res, rej) => {
+        const tx = db.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).put(v, k);
+        tx.oncomplete = res; tx.onerror = rej;
+      });
+    };
+    const dbGet = async (k) => {
+      try {
+        const db = await openDB();
+        return await new Promise((r) => {
+          const q = db.transaction(STORE, 'readonly').objectStore(STORE).get(k);
+          q.onsuccess = () => r(q.result);
+          q.onerror = () => r(undefined);
+        });
+      } catch { return undefined; }
+    };
+    const dbDel = async (k) => {
+      try {
+        const db = await openDB();
+        const tx = db.transaction(STORE, 'readwrite');
+        tx.objectStore(STORE).delete(k);
+      } catch {}
+    };
+
+    // Bright, loud, crisp Casino WebAudio Synth (NO low cabinet thuds!)
+    let audioCtx, audioMaster, noiseBuf;
+    const getAudio = () => {
+      if (state.muted) return null;
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const gainBoost = audioCtx.createGain();
+        gainBoost.gain.value = 2.1; // strong, clear casino volume!
+        const comp = audioCtx.createDynamicsCompressor();
+        comp.threshold.value = -6;
+        comp.knee.value = 8;
+        comp.ratio.value = 6;
+        comp.attack.value = 0.004;
+        comp.release.value = 0.14;
+        const sparkle = audioCtx.createBiquadFilter();
+        sparkle.type = 'lowpass';
+        sparkle.frequency.value = 9800;
+        gainBoost.connect(sparkle);
+        sparkle.connect(comp);
+        comp.connect(audioCtx.destination);
+        audioMaster = gainBoost;
+        noiseBuf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * 0.65), audioCtx.sampleRate);
+        const d = noiseBuf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    };
+    const getVol = () => Number(document.getElementById('vol').value || 0.8);
+    const playTone = (freq, dur = 0.12, type = 'sine', gainScale = 0.22, freqEnd = null, delay = 0) => {
+      const ctx = getAudio(); if (!ctx) return;
+      const t = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      if (freqEnd !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(gainScale * getVol(), t + Math.min(0.009, dur * 0.22));
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(g); g.connect(audioMaster);
+      osc.start(t); osc.stop(t + dur + 0.03);
+    };
+    const playNoise = (dur, freq, q, gainScale, freqEnd = null, delay = 0) => {
+      const ctx = getAudio(); if (!ctx || !noiseBuf) return;
+      const t = ctx.currentTime + delay;
+      const src = ctx.createBufferSource(); src.buffer = noiseBuf;
+      const flt = ctx.createBiquadFilter(); flt.type = 'bandpass';
+      flt.Q.value = q;
+      flt.frequency.setValueAtTime(freq, t);
+      if (freqEnd !== null) flt.frequency.exponentialRampToValueAtTime(Math.max(80, freqEnd), t + dur);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(gainScale * getVol(), t + Math.min(0.012, dur * 0.2));
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(flt); flt.connect(g); g.connect(audioMaster);
+      src.start(t); src.stop(t + dur + 0.03);
+    };
+    const bell = (freq, dur = 0.34, gainScale = 0.19, delay = 0) => {
+      playTone(freq, dur, 'sine', gainScale, null, delay);
+      playTone(freq * 2.0, dur * 0.6, 'triangle', gainScale * 0.42, null, delay);
+      playTone(freq * 3.01, dur * 0.34, 'sine', gainScale * 0.16, null, delay);
+    };
+    const SFX = {
+      tap: () => {
+        playTone(620, 0.055, 'sine', 0.18, 920);
+        playTone(1240, 0.035, 'triangle', 0.09, null, 0.008);
+      },
+      betChange: (idx) => {
+        const f = 420 + idx * 65;
+        bell(f, 0.14, 0.16, 0);
+      },
+      autoToggle: (on) => {
+        if (on) { bell(587.33, 0.16, 0.16, 0); bell(880, 0.2, 0.18, 0.07); }
+        else    { bell(659.25, 0.14, 0.15, 0); bell(440, 0.2, 0.15, 0.07); }
+      },
+      cashAdd: () => {
+        bell(987.77, 0.18, 0.2, 0);
+        bell(1318.5, 0.36, 0.22, 0.07);
+        bell(1568.0, 0.30, 0.14, 0.14);
+      },
+      spinStart: () => {
+        playTone(392, 0.14, 'triangle', 0.16, 784);
+        playNoise(0.14, 1400, 1.8, 0.08, 3200);
+      },
+      tick: (i) => {
+        // Light airy spinner tick — zero low thump
+        playNoise(0.018, 2600 + (i % 5) * 180, 5.5, 0.085);
+        playTone(1040 + (i % 5) * 90, 0.02, 'sine', 0.06, 760);
+      },
+      wheelTick: () => {
+        // Crisp carnival peg snap
+        playNoise(0.024, 2400, 3.8, 0.24);
+        playTone(1180, 0.032, 'triangle', 0.2, 540);
+      },
+      tease: (step) => {
+        // Shimmering rising suspense glockenspiel (no bass thud!)
+        const scale = [587.33, 659.25, 739.99, 880.0, 987.77, 1174.66];
+        const f = scale[Math.min(step, scale.length - 1)];
+        bell(f, 0.24, 0.16, 0);
+        bell(f * 1.25, 0.28, 0.15, 0.08);
+        bell(f * 1.5, 0.32, 0.12, 0.16);
+      },
+      reelStop: (col) => {
+        // Clean ascending musical marimba/bell stop — NO cabinet thud!
+        const notes = [392.0, 440.0, 493.88, 587.33, 659.25];
+        const f = notes[col % notes.length];
+        playTone(f, 0.11, 'triangle', 0.2, f * 0.96);
+        playTone(f * 2.0, 0.06, 'sine', 0.11);
+      },
+      hatClang: (lvl) => {
+        // Bright golden coin-bell ping rising Straw -> Stick -> Brick
+        const notes = [783.99, 987.77, 1174.66];
+        const f = notes[Math.max(0, Math.min(2, lvl - 1))];
+        bell(f, 0.36, 0.24, 0);
+        bell(f * 1.5, 0.28, 0.15, 0.055);
+      },
+      sawHit: (symId) => {
+        // Gleaming crystal chime chord (Steel / Gold / Diamond) — NO thud!
+        const root = symId === 8 ? 1174.66 : symId === 7 ? 880.0 : 659.25;
+        bell(root, 0.42, 0.24, 0);
+        bell(root * 1.25, 0.4, 0.2, 0.06);
+        bell(root * 1.5, 0.46, 0.19, 0.12);
+        if (symId === 8) bell(root * 2.0, 0.6, 0.2, 0.18);
+      },
+      sawWhirr: () => {
+        // Clean energetic rising synth zip + shimmer
+        playTone(320, 0.36, 'triangle', 0.18, 960);
+        playNoise(0.36, 1500, 1.8, 0.12, 4200);
+      },
+      coinTick: (i) => bell(1318.5 + (i % 5) * 140, 0.13, 0.13, 0),
+      win: (big = false) => {
+        const chord = big
+          ? [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98]
+          : [523.25, 659.25, 783.99, 1046.5];
+        chord.forEach((n, i) => bell(n, big ? 0.56 : 0.38, big ? 0.24 : 0.2, i * 0.07));
+        if (big) {
+          for (let k = 0; k < 6; k++) bell(1568 + k * 145, 0.28, 0.12, 0.42 + k * 0.06);
+        }
+      },
+      wolfBlow: () => {
+        // Clean swirling howling wind gust — no muddy bass thud
+        playNoise(0.58, 720, 1.2, 0.32, 240);
+        playNoise(0.54, 1550, 2.2, 0.18, 460, 0.04);
+      }
+    };
+
+    // Weighted random symbol picker (Gold/Diamond saws are excluded here — only placed on last saw)
+    const pickSym = (inFreeSpins = false) => {
+      const wArr = inFreeSpins ? FS_WEIGHTS : WEIGHTS;
+      let r = Math.random() * (inFreeSpins ? FS_WEIGHT_SUM : WEIGHT_SUM);
+      for (let i = 0; i < wArr.length; i++) {
+        r -= wArr[i];
+        if (r <= 0) return i;
+      }
+      return 14;
+    };
+
+    // Enforce MAX 1 Buzz Saw per column, and promote ONLY the last (rightmost) saw when 3+ land.
+    // Very rare odds: 94.5% Steel, 5% Gold, 0.5% Diamond!
+    const applySpecialLastBuzzsaw = (targetGrid, forcedTier = null) => {
+      const saws = [];
+      for (let c = 0; c < 5; c++) {
+        let sawInCol = false;
+        for (let r = 0; r < 3; r++) {
+          if (targetGrid[c][r] >= 6 && targetGrid[c][r] <= 8) {
+            if (sawInCol) {
+              // Never allow 2+ buzz saws in the same column
+              targetGrid[c][r] = 10 + Math.floor(Math.random() * 5);
+            } else {
+              sawInCol = true;
+              targetGrid[c][r] = 6; // normalize to Steel first
+              saws.push([c, r]);
+            }
+          }
+        }
+      }
+      if (saws.length >= 3) {
+        const [lc, lr] = saws[saws.length - 1];
+        if (forcedTier === 7 || forcedTier === 8 || forcedTier === 6) {
+          targetGrid[lc][lr] = forcedTier;
+        } else {
+          const roll = Math.random();
+          if (roll < 0.005) targetGrid[lc][lr] = 8;      // Diamond (0.5% ultra-rare)
+          else if (roll < 0.055) targetGrid[lc][lr] = 7; // Gold (5% rare)
+          else targetGrid[lc][lr] = 6;                   // Steel (94.5%)
+        }
+      }
+    };
+
+    // PixiJS 8 Reel Engine (wrapped in worldContainer for dramatic anticipation camera zoom!)
+    const app = new PIXI.Application();
+    const worldContainer = new PIXI.Container();
+    const bgLayer = new PIXI.Container();
+    const frameLayer = new PIXI.Container();
+    const reelLayer = new PIXI.Container();
+    const houseLayer = new PIXI.Container();
+    const fxLayer = new PIXI.Container();
+    const maskGfx = new PIXI.Graphics();
+
+    let symbolTextures = [];
+    // Nano Banana custom textures (loaded asynchronously with automatic black->alpha cutout)
+    const FRAME_TEX = { 1: null, 2: null, 3: null };
+    const HOUSE_TEX = { 1: null, 2: null, 3: null };
+    let grid = Array.from({ length: 5 }, () => Array.from({ length: 3 }, () => pickSym()));
+    applySpecialLastBuzzsaw(grid);
+    let winCells = new Set(); // "c,r"
+    let reelOffsets = [0, 0, 0, 0, 0];
+    // True physical vertical reel strips — icons NEVER morph in place, they slide continuously downward!
+    let reelStrips = [null, null, null, null, null];
+    let reelPos = [0, 0, 0, 0, 0]; // strip index currently aligned with row 0
+    let reelSpeeds = [0, 0, 0, 0, 0]; // used for motion-blur speed streaks
+    let stoppedReels = [true, true, true, true, true];
+    let teaseReels = [null, null, null, null, null]; // null | 'hat' | 'saw'
+    let symbolPops = {}; // "c,r": 0..1 landing pop decay (ALWAYS scales bigger!)
+    let houseStates = {}; // "c,r": { lvl, mode: 'house'|'drop'|'prize', label, color, big, dropT, popT }
+    let particles = []; // { node, vx, vy, life, maxLife, gravity }
+    let rings = []; // { node, life, maxLife, baseRadius }
+    let popups = []; // { node, life, maxLife, startY }
+    let dustMotes = []; // ambient floating golden sparkles during Free Spins
+    let pulseTime = 0;
+    let frameFlashes = {}; // "c,r": alpha
+    // Camera zoom state for juicy anticipation focus
+    let camScale = 1, camTargetScale = 1;
+    let camFocusX = 0.5, camTargetFocusX = 0.5;
+    let camFocusY = 0.5;
+    let shakeAmt = 0;
+    let pendingSpinTimer = null;
+    const scheduleNextSpin = (ms) => {
+      if (pendingSpinTimer) { clearTimeout(pendingSpinTimer); pendingSpinTimer = null; }
+      pendingSpinTimer = setTimeout(() => {
+        pendingSpinTimer = null;
+        spin(0);
+      }, ms);
+    };
+
+    const triggerFlash = async (ms = 260) => {
+      const f = document.getElementById('screen-flash');
+      f.classList.add('show');
+      await sleep(ms);
+      f.classList.remove('show');
+    };
+
+    const loadCutoutTexture = async (url, mode = 'flood') => {
+      const img = await loadImageSafe(url);
+      if (!img) return null;
+      const maxS = 280;
+      const sc = Math.min(1, maxS / Math.max(img.naturalWidth, img.naturalHeight));
+      const cw = Math.max(1, Math.round(img.naturalWidth * sc));
+      const ch = Math.max(1, Math.round(img.naturalHeight * sc));
+      const cv = document.createElement('canvas');
+      cv.width = cw; cv.height = ch;
+      const ctx = cv.getContext('2d');
+      ctx.drawImage(img, 0, 0, cw, ch);
+      try {
+        const id = ctx.getImageData(0, 0, cw, ch);
+        const d = id.data;
+        const isDark = (i) => d[i] < 24 && d[i + 1] < 24 && d[i + 2] < 24;
+        if (mode === 'all') {
+          // Hollow frame borders: knock out BOTH outer black AND inner black center!
+          for (let p = 0; p < cw * ch; p++) {
+            const i = p * 4;
+            const lum = Math.max(d[i], d[i + 1], d[i + 2]);
+            if (lum < 22) d[i + 3] = 0;
+            else if (lum < 48) d[i + 3] = Math.round(((lum - 22) / 26) * 255);
+          }
+        } else {
+          // Houses: flood-fill from outer border so dark inner outlines & shadows stay 100% solid!
+          const seen = new Uint8Array(cw * ch);
+          const q = [];
+          for (let x = 0; x < cw; x++) { q.push(x, (ch - 1) * cw + x); }
+          for (let y = 0; y < ch; y++) { q.push(y * cw, y * cw + (cw - 1)); }
+          while (q.length > 0) {
+            const idx = q.pop();
+            if (idx < 0 || idx >= cw * ch || seen[idx]) continue;
+            seen[idx] = 1;
+            const i = idx * 4;
+            const lum = Math.max(d[i], d[i + 1], d[i + 2]);
+            if (lum < 34) {
+              d[i + 3] = lum < 18 ? 0 : Math.round(((lum - 18) / 16) * 140);
+              const x = idx % cw, y = (idx - x) / cw;
+              if (x > 0) q.push(idx - 1);
+              if (x < cw - 1) q.push(idx + 1);
+              if (y > 0) q.push(idx - cw);
+              if (y < ch - 1) q.push(idx + cw);
+            }
+          }
+        }
+        ctx.putImageData(id, 0, 0);
+      } catch {
+        // Fallback if opened via file:// with canvas taint restriction
+      }
+      return PIXI.Texture.from(cv);
+    };
+
+    const loadNanoArt = async () => {
+      const [fs, fw, fb, hs, hw, hb] = await Promise.all([
+        loadCutoutTexture('./assets/frame-straw.jpg', 'all'),
+        loadCutoutTexture('./assets/frame-wood.jpg', 'all'),
+        loadCutoutTexture('./assets/frame-brick.jpg', 'all'),
+        loadCutoutTexture('./assets/house-straw.jpg', 'flood'),
+        loadCutoutTexture('./assets/house-wood.jpg', 'flood'),
+        loadCutoutTexture('./assets/house-brick.jpg', 'flood')
+      ]);
+      FRAME_TEX[1] = fs; FRAME_TEX[2] = fw; FRAME_TEX[3] = fb;
+      HOUSE_TEX[1] = hs; HOUSE_TEX[2] = hw; HOUSE_TEX[3] = hb;
+      renderScene();
+    };
+
+    const spawnBurst = (x, y, color = 0xfde047, count = 10, speed = 120) => {
+      for (let i = 0; i < count; i++) {
+        const g = new PIXI.Graphics();
+        const sz = 2 + Math.random() * 2.8;
+        g.circle(0, 0, sz).fill(color);
+        g.position.set(x, y);
+        fxLayer.addChild(g);
+        const ang = Math.random() * Math.PI * 2;
+        const spd = speed * (0.4 + Math.random() * 0.8);
+        particles.push({
+          node: g,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 35,
+          life: 0,
+          maxLife: 0.42 + Math.random() * 0.35,
+          gravity: 210
+        });
+      }
+    };
+
+    const animateWinMeter = async (targetVal, duration = 650) => {
+      const el = document.getElementById('m-win');
+      const startVal = 0;
+      const t0 = performance.now();
+      let tickIdx = 0;
+      while (true) {
+        const p = Math.min(1, (performance.now() - t0) / duration);
+        const eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = fmt(startVal + (targetVal - startVal) * eased);
+        if (tickIdx % 3 === 0 && p < 0.96) SFX.coinTick(tickIdx);
+        tickIdx++;
+        if (p >= 1) break;
+        await sleep(32);
+      }
+      el.textContent = fmt(targetVal);
+    };
+
+    const buildFallbackSheet = () => {
+      const labels = ['WILD','P1','P2','P3','TOOL','TAPE','SAW','GSAW','DSAW','HAT','A','K','Q','J','10'];
+      const glyphs = ['🐺','🐷','🐖','🐽','🧰','📏','⚙️','🌟','💎','⛑️','A','K','Q','J','10'];
+      const c = document.createElement('canvas'); c.width = 750; c.height = 450;
+      const ctx = c.getContext('2d');
+      labels.forEach((lbl, i) => {
+        const col = i % 5, row = Math.floor(i / 5), x = col * 150 + 75, y = row * 150 + 75;
+        ctx.fillStyle = '#2d160d'; ctx.beginPath(); ctx.arc(x, y, 56, 0, Math.PI * 2); ctx.fill();
+        ctx.lineWidth = 5; ctx.strokeStyle = i === 9 ? '#fde047' : '#d4a437'; ctx.stroke();
+        ctx.fillStyle = '#fff5dc'; ctx.font = i < 10 ? '54px serif' : 'bold 48px sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(glyphs[i], x, y - (i === 0 ? 8 : 0));
+        if (i === 0) {
+          ctx.font = 'bold 20px sans-serif'; ctx.fillStyle = '#fde047'; ctx.fillText('WILD', x, y + 36);
+        }
+      });
+      return c.toDataURL();
+    };
+
+    const loadImageSafe = (src) => new Promise((res) => {
+      const img = new Image();
+      img.onload = () => res(img.naturalWidth > 0 ? img : null);
+      img.onerror = () => res(null);
+      img.src = src;
+    });
+
+    const sliceSheet = async (src) => {
+      let img = await loadImageSafe(src);
+      if (!img) {
+        img = await loadImageSafe(buildFallbackSheet());
+      }
+      if (!img) return;
+      const cw = img.naturalWidth / 5, ch = img.naturalHeight / 3;
+      symbolTextures = [];
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 5; c++) {
+          const canvas = document.createElement('canvas');
+          canvas.width = 220; canvas.height = 220;
+          const ctx = canvas.getContext('2d');
+          const scale = Math.min(206 / cw, 206 / ch);
+          const dw = cw * scale, dh = ch * scale;
+          ctx.drawImage(img, c * cw, r * ch, cw, ch, (220 - dw) / 2, (220 - dh) / 2, dw, dh);
+          symbolTextures.push(PIXI.Texture.from(canvas));
+        }
+      }
+      renderScene();
+    };
+
+    const spawnPopup = (col, row, text, color = '#fde047', big = false) => {
+      const { colW, rowH } = getDims();
+      const t = new PIXI.Text({
+        text,
+        style: {
+          fontFamily: 'Lilita One, sans-serif',
+          fontSize: Math.max(12, Math.min(big ? 28 : 20, colW * (big ? 0.34 : 0.24))),
+          fill: color,
+          stroke: { color: '#240b02', width: 4 },
+          dropShadow: { color: '#000000', blur: 4, distance: 2 }
+        }
+      });
+      t.anchor.set(0.5);
+      t.position.set(col * colW + colW / 2, row * rowH + rowH / 2);
+      fxLayer.addChild(t);
+      popups.push({ node: t, life: 0, maxLife: big ? 1.25 : 0.9, startY: t.y });
+    };
+
+    // Expanding shockwave ring for juicy Hard Hat landings & transfers (runs at 60fps in fxLayer!)
+    const spawnRing = (x, y, color = 0xfde047, radius = 34, maxLife = 0.48) => {
+      const g = new PIXI.Graphics();
+      g.circle(0, 0, radius).stroke({ width: 4, color, alpha: 0.95 });
+      g.position.set(x, y);
+      g.scale.set(0.35);
+      fxLayer.addChild(g);
+      rings.push({ node: g, life: 0, maxLife });
+    };
+
+    const spawnHatLandEffect = (c, r, lvl = 1) => {
+      const { colW, rowH } = getDims();
+      const cx = c * colW + colW / 2, cy = r * rowH + rowH / 2;
+      const color = lvl === 3 ? 0xf87171 : lvl === 2 ? 0xfb923c : 0xfde047;
+      symbolPops[`${c},${r}`] = 1.1;
+      frameFlashes[`${c},${r}`] = 0.65;
+      spawnRing(cx, cy, color, Math.min(colW, rowH) * 0.48, 0.5);
+      spawnBurst(cx, cy, color, lvl === 3 ? 16 : 11, 115);
+    };
+
+    // Playful quadratic Bezier flying Hard Hat animation when redirecting from a max-level Brick cell!
+    const animateFlyingHat = (fromC, fromR, toC, toR) => new Promise((resolve) => {
+      const { colW, rowH } = getDims();
+      const x0 = fromC * colW + colW / 2, y0 = fromR * rowH + rowH / 2;
+      const x1 = toC * colW + colW / 2,   y1 = toR * rowH + rowH / 2;
+      const dist = Math.hypot(x1 - x0, y1 - y0);
+      const cx = (x0 + x1) / 2;
+      const cy = Math.min(y0, y1) - Math.max(rowH * 0.65, dist * 0.32);
+
+      // Highlight origin Brick square with a launch ring
+      spawnRing(x0, y0, 0xfde047, Math.min(colW, rowH) * 0.46, 0.4);
+      SFX.betChange(3);
+
+      const tex = symbolTextures[9];
+      let flyer = null;
+      let baseScale = 1;
+      if (tex) {
+        flyer = new PIXI.Sprite(tex);
+        baseScale = Math.min((colW * 0.88) / tex.width, (rowH * 0.88) / tex.height) * state.iconZoom;
+        flyer.anchor.set(0.5);
+        flyer.position.set(x0, y0);
+        flyer.scale.set(baseScale);
+        fxLayer.addChild(flyer);
+      }
+
+      const dur = 540;
+      const t0 = performance.now();
+      let lastTrail = 0;
+      const step = () => {
+        const now = performance.now();
+        const u = Math.min(1, (now - t0) / dur);
+        // Smooth ease-in-out along the arc
+        const e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+        const inv = 1 - e;
+        const px = inv * inv * x0 + 2 * inv * e * cx + e * e * x1;
+        const py = inv * inv * y0 + 2 * inv * e * cy + e * e * y1;
+        if (flyer) {
+          flyer.position.set(px, py);
+          flyer.scale.set(baseScale * (1.0 + Math.sin(u * Math.PI) * 0.34));
+          flyer.rotation = Math.sin(u * Math.PI * 2) * 0.28;
+        }
+        if (now - lastTrail > 32) {
+          spawnBurst(px, py, 0xfde047, 2, 48);
+          lastTrail = now;
+        }
+        if (u < 1) {
+          requestAnimationFrame(step);
+        } else {
+          if (flyer) { fxLayer.removeChild(flyer); flyer.destroy(); }
+          resolve();
+        }
+      };
+      requestAnimationFrame(step);
+    });
+
+    const getDims = () => {
+      const w = app.screen.width;
+      const h = app.screen.height;
+      return { w, h, colW: w / 5, rowH: h / 3 };
+    };
+
+    const drawHouseFrame = (g, x, y, w, h, lvl) => {
+      const pad = 4;
+      const rx = x + pad, ry = y + pad, rw = w - pad * 2, rh = h - pad * 2;
+      if (lvl === 1) {
+        // Straw: golden woven border
+        g.roundRect(rx, ry, rw, rh, 7).fill({ color: 0xfacc15, alpha: 0.14 }).stroke({ width: 3, color: 0xfacc15 });
+        for (let i = 10; i < rw; i += 14) {
+          g.moveTo(rx + i, ry).lineTo(rx + i - 6, ry + 7).stroke({ width: 1.5, color: 0xfef08a, alpha: 0.7 });
+          g.moveTo(rx + i, ry + rh).lineTo(rx + i + 6, ry + rh - 7).stroke({ width: 1.5, color: 0xfef08a, alpha: 0.7 });
+        }
+      } else if (lvl === 2) {
+        // Stick: timber beams with corner braces
+        g.roundRect(rx, ry, rw, rh, 6).fill({ color: 0xb45309, alpha: 0.2 }).stroke({ width: 4, color: 0xd97706 });
+        g.roundRect(rx + 3, ry + 3, rw - 6, rh - 6, 4).stroke({ width: 1.5, color: 0x78350f });
+        g.moveTo(rx, ry + 12).lineTo(rx + 12, ry).stroke({ width: 2.5, color: 0xf59e0b });
+        g.moveTo(rx + rw - 12, ry).lineTo(rx + rw, ry + 12).stroke({ width: 2.5, color: 0xf59e0b });
+        g.moveTo(rx, ry + rh - 12).lineTo(rx + 12, ry + rh).stroke({ width: 2.5, color: 0xf59e0b });
+        g.moveTo(rx + rw - 12, ry + rh).lineTo(rx + rw, ry + rh - 12).stroke({ width: 2.5, color: 0xf59e0b });
+      } else if (lvl >= 3) {
+        // Brick: deep crimson masonry border
+        g.roundRect(rx, ry, rw, rh, 5).fill({ color: 0x991b1b, alpha: 0.28 }).stroke({ width: 5, color: 0xef4444 });
+        g.roundRect(rx + 3, ry + 3, rw - 6, rh - 6, 3).stroke({ width: 1.5, color: 0xfca5a5, alpha: 0.8 });
+        for (let i = 10; i < rw; i += 14) {
+          g.moveTo(rx + i, ry).lineTo(rx + i, ry + 6).stroke({ width: 1.5, color: 0xfecaca, alpha: 0.65 });
+          g.moveTo(rx + i, ry + rh - 6).lineTo(rx + i, ry + rh).stroke({ width: 1.5, color: 0xfecaca, alpha: 0.65 });
+        }
+      }
+    };
+
+    // Distinctive animated glowing border for Steel (6), Gold (7), and Diamond (8) buzzsaws
+    const drawBuzzsawBorder = (g, x, y, w, h, symId) => {
+      const pad = 2.5;
+      const rx = x + pad, ry = y + pad, rw = w - pad * 2, rh = h - pad * 2;
+      const cx = x + w / 2, cy = y + h / 2;
+      const pulse = 0.5 + 0.5 * Math.sin(pulseTime * (symId === 8 ? 10 : symId === 7 ? 7 : 4));
+
+      if (symId === 6) {
+        // Steel Buzzsaw: brushed silver-ice double border
+        g.roundRect(rx, ry, rw, rh, 9)
+          .fill({ color: 0x94a3b8, alpha: 0.12 + pulse * 0.07 })
+          .stroke({ width: 3, color: 0xcbd5e1, alpha: 0.92 });
+        g.roundRect(rx + 3, ry + 3, rw - 6, rh - 6, 7)
+          .stroke({ width: 1.5, color: 0x64748b, alpha: 0.8 });
+      } else if (symId === 7) {
+        // Gold Buzzsaw: rich pulsing molten-gold aura & double frame
+        g.roundRect(rx - 1, ry - 1, rw + 2, rh + 2, 10)
+          .fill({ color: 0xf59e0b, alpha: 0.18 + pulse * 0.16 })
+          .stroke({ width: 4.5, color: 0xfde047, alpha: 0.95 });
+        g.roundRect(rx + 3, ry + 3, rw - 6, rh - 6, 7)
+          .stroke({ width: 2, color: 0xb45309, alpha: 0.95 });
+        // Corner sparkle dots
+        const r = 2.5 + pulse * 1.4;
+        [[rx + 5, ry + 5], [rx + rw - 5, ry + 5], [rx + 5, ry + rh - 5], [rx + rw - 5, ry + rh - 5]].forEach(([px, py]) => {
+          g.circle(px, py, r).fill({ color: 0xfef9c3, alpha: 0.9 });
+        });
+      } else if (symId === 8) {
+        // Diamond Buzzsaw: electric cyan-prismatic pulsing halo & star corners
+        g.roundRect(rx - 1.5, ry - 1.5, rw + 3, rh + 3, 10)
+          .fill({ color: 0x38bdf8, alpha: 0.22 + pulse * 0.2 })
+          .stroke({ width: 5, color: 0x7dd3fc, alpha: 1 });
+        g.roundRect(rx + 3, ry + 3, rw - 6, rh - 6, 7)
+          .stroke({ width: 2, color: 0xffffff, alpha: 0.75 + pulse * 0.25 });
+        // Subtle inner radial ring highlight
+        g.circle(cx, cy, Math.min(rw, rh) * 0.46)
+          .stroke({ width: 2, color: 0xe0f2fe, alpha: 0.45 + pulse * 0.4 });
+        // Diamond corner pips
+        const s = 4 + pulse * 2;
+        [[rx + 6, ry + 6], [rx + rw - 6, ry + 6], [rx + 6, ry + rh - 6], [rx + rw - 6, ry + rh - 6]].forEach(([px, py]) => {
+          g.moveTo(px, py - s).lineTo(px + s * 0.7, py).lineTo(px, py + s).lineTo(px - s * 0.7, py).closePath()
+            .fill({ color: 0xffffff, alpha: 0.95 });
+        });
+      }
+    };
+
+    const renderScene = () => {
+      const { w, h, colW, rowH } = getDims();
+      if (w <= 0 || h <= 0) return;
+
+      bgLayer.removeChildren();
+      frameLayer.removeChildren();
+      reelLayer.removeChildren();
+      houseLayer.removeChildren();
+
+      maskGfx.clear().rect(0, 0, w, h).fill(0xffffff);
+
+      // Rich wood & brass reel backing + motion streaks + dramatic anticipation spotlight vignette
+      const bg = new PIXI.Graphics();
+      const anyTease = teaseReels.some(Boolean);
+      for (let c = 0; c < 5; c++) {
+        bg.rect(c * colW, 0, colW, h).fill(c % 2 === 0 ? 0x2c160c : 0x211008);
+        bg.rect(c * colW, 0, colW, h * 0.14).fill({ color: 0x000000, alpha: 0.25 });
+        bg.rect(c * colW, h * 0.86, colW, h * 0.14).fill({ color: 0x000000, alpha: 0.28 });
+        // Motion-blur vertical speed streaks while column is scrolling fast
+        if (!stoppedReels[c] && reelSpeeds[c] > 0.2) {
+          const streakAlpha = Math.min(0.24, (reelSpeeds[c] - 0.15) * 0.85);
+          for (let s = 0; s < 3; s++) {
+            const sx = c * colW + (s + 0.5) * (colW / 3);
+            bg.rect(sx - 1.5, 0, 3, h).fill({ color: teaseReels[c] === 'saw' ? 0x7dd3fc : 0xfef08a, alpha: streakAlpha * 0.45 });
+          }
+        }
+        if (anyTease && !teaseReels[c]) {
+          // Darken non-teasing columns slightly to lock eyes on the potential hit column!
+          bg.rect(c * colW, 0, colW, h).fill({ color: 0x000000, alpha: 0.42 });
+        }
+        if (teaseReels[c]) {
+          const tGlow = 0.22 + 0.22 * Math.abs(Math.sin(pulseTime * 11));
+          const tColor = teaseReels[c] === 'saw' ? 0x38bdf8 : 0xfacc15;
+          bg.rect(c * colW + 1, 0, colW - 2, h).fill({ color: tColor, alpha: tGlow });
+          bg.rect(c * colW + 1.5, 1.5, colW - 3, h - 3).stroke({ width: 4.5, color: tColor, alpha: 0.72 + tGlow });
+          // Bouncing top/bottom chevron anticipation markers
+          const bounce = 4 * Math.abs(Math.sin(pulseTime * 10));
+          const cx = c * colW + colW / 2;
+          bg.moveTo(cx - 10, 4 + bounce).lineTo(cx + 10, 4 + bounce).lineTo(cx, 15 + bounce).closePath().fill(tColor);
+          bg.moveTo(cx - 10, h - 4 - bounce).lineTo(cx + 10, h - 4 - bounce).lineTo(cx, h - 15 - bounce).closePath().fill(tColor);
+        }
+        if (c > 0) {
+          bg.rect(c * colW - 1.5, 0, 3, h).fill({ color: 0x451a03, alpha: 0.9 });
+          bg.rect(c * colW - 0.5, 0, 1, h).fill({ color: 0xf5c242, alpha: 0.72 });
+        }
+      }
+      bg.rect(0, rowH - 0.5, w, 1).fill({ color: 0xf5c242, alpha: 0.18 });
+      bg.rect(0, rowH * 2 - 0.5, w, 1).fill({ color: 0xf5c242, alpha: 0.18 });
+      bgLayer.addChild(bg);
+
+      // Ornate Nano Banana hollow borders (Straw / Wood / Brick) + Buzzsaw highlights + Win glows
+      const fg = new PIXI.Graphics();
+      let hasBuzzsaw = false;
+      for (let c = 0; c < 5; c++) {
+        for (let r = 0; r < 3; r++) {
+          const key = `${c},${r}`;
+          const lvl = profile.frames[c][r];
+          const hs = houseStates[key];
+          if (lvl > 0 && !hs) {
+            if (FRAME_TEX[lvl]) {
+              const fsp = new PIXI.Sprite(FRAME_TEX[lvl]);
+              fsp.position.set(c * colW, r * rowH);
+              fsp.width = colW;
+              fsp.height = rowH;
+              frameLayer.addChild(fsp);
+            } else {
+              drawHouseFrame(fg, c * colW, r * rowH, colW, rowH, lvl);
+            }
+          }
+          const symId = grid[c][r];
+          // ONLY highlight Buzz Saws after that reel stops/hits (never while scrolling past!)
+          if (!hs && stoppedReels[c] && symId >= 6 && symId <= 8) {
+            hasBuzzsaw = true;
+            drawBuzzsawBorder(fg, c * colW, r * rowH + reelOffsets[c], colW, rowH, symId);
+          }
+          if (winCells.has(key) && !hs) {
+            const glow = 0.22 + 0.18 * Math.abs(Math.sin(pulseTime * 6));
+            fg.roundRect(c * colW + 2, r * rowH + 2, colW - 4, rowH - 4, 8)
+              .fill({ color: 0xfde047, alpha: glow })
+              .stroke({ width: 3.5, color: 0xfef08a });
+          }
+          if (frameFlashes[key] > 0) {
+            fg.roundRect(c * colW + 2, r * rowH + 2, colW - 4, rowH - 4, 8)
+              .fill({ color: 0xffffff, alpha: frameFlashes[key] });
+          }
+        }
+      }
+      state._hasBuzzsawOnGrid = hasBuzzsaw;
+      frameLayer.addChild(fg);
+
+      // True physical vertical reel strips (icons glide smoothly downward unchanged, NEVER morphing in place!)
+      if (symbolTextures.length > 0) {
+        for (let c = 0; c < 5; c++) {
+          const strip = reelStrips[c];
+          if (strip && !stoppedReels[c]) {
+            const pos = reelPos[c];
+            const firstIdx = Math.max(0, Math.floor(pos) - 1);
+            const lastIdx = Math.min(strip.length - 1, Math.floor(pos) + 4);
+            for (let idx = firstIdx; idx <= lastIdx; idx++) {
+              const symId = strip[idx];
+              const tex = symbolTextures[symId % symbolTextures.length];
+              if (!tex) continue;
+              const sp = new PIXI.Sprite(tex);
+              const fit = Math.min((colW * 0.95) / tex.width, (rowH * 0.95) / tex.height) * state.iconZoom;
+              sp.scale.set(fit);
+              sp.anchor.set(0.5);
+              sp.position.set(c * colW + colW / 2, (idx - pos) * rowH + rowH / 2);
+              reelLayer.addChild(sp);
+            }
+          } else {
+            const off = reelOffsets[c];
+            for (let r = -1; r <= 3; r++) {
+              const key = `${c},${r}`;
+              if (r >= 0 && r < 3 && houseStates[key]) continue;
+              let symId;
+              if (r >= 0 && r < 3) {
+                symId = grid[c][r];
+              } else if (strip) {
+                // Static buffer icons from the real strip peek cleanly during landing overshoot bounce!
+                symId = strip[r < 0 ? 0 : 4];
+              } else {
+                symId = (grid[c][(r + 3) % 3] + c * 3 + Math.abs(r) * 5) % 15;
+                if (symId >= 6 && symId <= 8 && (state.inFreeSpins || grid[c].some((v) => v >= 6 && v <= 8))) {
+                  symId = 10 + (symId % 5);
+                }
+              }
+              const tex = symbolTextures[symId % symbolTextures.length];
+              if (!tex) continue;
+              const sp = new PIXI.Sprite(tex);
+              const fit = Math.min((colW * 0.95) / tex.width, (rowH * 0.95) / tex.height) * state.iconZoom;
+              const isWin = r >= 0 && r < 3 && winCells.has(key);
+              // ALWAYS flash icons BIGGER (1.00 -> 1.16), never smaller!
+              const winPulse = isWin ? 1.0 + 0.16 * Math.abs(Math.sin(pulseTime * 5.6)) : 1.0;
+              const popBoost = (r >= 0 && r < 3 && symbolPops[key] > 0) ? symbolPops[key] * 0.30 : 0;
+              sp.scale.set(fit * (winPulse + popBoost));
+              sp.anchor.set(0.5);
+              sp.position.set(c * colW + colW / 2, r * rowH + rowH / 2 + off);
+              reelLayer.addChild(sp);
+            }
+          }
+        }
+      }
+
+      // Blowdown Finale: smooth 60fps Nano Banana Houses -> gentle gravity drop -> softly faded Win Badges!
+      for (const [key, hs] of Object.entries(houseStates)) {
+        const [c, r] = key.split(',').map(Number);
+        const cx = c * colW + colW / 2;
+        const cy = r * rowH + rowH / 2;
+        const fade = hs.fadeT === undefined ? 1 : hs.fadeT;
+        if (hs.mode === 'house' || hs.mode === 'drop') {
+          const tex = HOUSE_TEX[hs.lvl];
+          const dropT = hs.mode === 'drop' ? hs.dropT : 0;
+          // Smooth cubic ease-in gravity drop (zero choppy snapping!)
+          const easeDrop = dropT * dropT;
+          const fadeInScale = 0.92 + fade * 0.08;
+          const borderCol = hs.lvl === 3 ? 0xef4444 : hs.lvl === 2 ? 0xd97706 : 0xfacc15;
+          const visAlpha = Math.max(0, fade * (1 - dropT * 1.1));
+          const cellBg = new PIXI.Graphics()
+            .roundRect(c * colW + 2, r * rowH + 2, colW - 4, rowH - 4, 7)
+            .fill({ color: borderCol, alpha: visAlpha * 0.16 })
+            .stroke({ width: 2.5, color: borderCol, alpha: visAlpha * 0.8 });
+          houseLayer.addChild(cellBg);
+          if (tex) {
+            const hsp = new PIXI.Sprite(tex);
+            const fit = Math.min((colW * 0.94) / tex.width, (rowH * 0.94) / tex.height);
+            hsp.anchor.set(0.5);
+            hsp.scale.set(fit * fadeInScale * (1 - easeDrop * 0.18));
+            hsp.position.set(cx + easeDrop * 12, cy + easeDrop * rowH * 0.88);
+            hsp.rotation = easeDrop * (hs.tilt || 0.22);
+            hsp.alpha = visAlpha;
+            houseLayer.addChild(hsp);
+          }
+        } else if (hs.mode === 'prize') {
+          const pScale = (0.90 + fade * 0.10) * (1.0 + 0.04 * Math.abs(Math.sin(pulseTime * 3.8)));
+          const plate = new PIXI.Graphics()
+            .roundRect(c * colW + 4, r * rowH + 6, colW - 8, rowH - 12, 8)
+            .fill({ color: hs.lvl === 3 ? 0x5c1111 : hs.lvl === 2 ? 0x5a280a : 0x4b3508, alpha: 0.94 * fade })
+            .stroke({ width: 3, color: hs.lvl === 3 ? 0xf87171 : hs.lvl === 2 ? 0xfb923c : 0xfde047, alpha: fade });
+          houseLayer.addChild(plate);
+          const lbl = new PIXI.Text({
+            text: hs.label,
+            style: {
+              fontFamily: 'Lilita One, sans-serif',
+              fontSize: Math.max(11, Math.min(20, colW * (hs.big ? 0.20 : 0.25))),
+              fill: hs.color,
+              stroke: { color: '#1b0702', width: 4 },
+              align: 'center',
+              wordWrap: true,
+              wordWrapWidth: colW - 10
+            }
+          });
+          lbl.anchor.set(0.5);
+          lbl.position.set(cx, cy);
+          lbl.scale.set(pScale);
+          lbl.alpha = fade;
+          houseLayer.addChild(lbl);
+        }
+      }
+    };
+
+    // 243-Ways evaluation + returns winning cell set
+    const evalWays = (bet) => {
+      let total = 0;
+      const cells = new Set();
+      for (let sym = 0; sym < 15; sym++) {
+        if (sym === 9) continue; // Hard Hat is feature symbol
+        let streak = 0, ways = 1;
+        const symCells = [];
+        for (let c = 0; c < 5; c++) {
+          const matches = [];
+          for (let r = 0; r < 3; r++) {
+            if (grid[c][r] === sym || (sym !== 0 && grid[c][r] === 0)) matches.push(`${c},${r}`);
+          }
+          if (matches.length === 0) break;
+          streak++;
+          ways *= matches.length;
+          symCells.push(...matches);
+        }
+        if (streak >= 3) {
+          total += bet * PAYS[sym] * (streak - 2) * Math.min(ways, 12) * 0.25;
+          symCells.forEach((k) => cells.add(k));
+        }
+      }
+      // Regular 243-ways paylines only (Buzzsaws are wheel-feature scatters, not instant-cash spam)
+      return { total: +total.toFixed(2), cells };
+    };
+
+    // Authentic Huff N' Even More Puff Bonus Wheel (6 wedges, tier depends on last saw)
+    const WHEEL_CONFIGS = {
+      6: {
+        title: 'BUZZ SAW WHEEL!',
+        cls: '',
+        face: './assets/wheel-steel.jpg',
+        wedges: [
+          { label: 'BUZZ SAW', color: '#b45309', w: 34, type: 'feature', bonus: 'SAW', stampLvl: 1 },
+          { label: 'MINI',     color: '#065f46', w: 20, type: 'jackpot', tier: 'mini' },
+          { label: 'BUZZ SAW', color: '#92400e', w: 24, type: 'feature', bonus: 'SAW', stampLvl: 1 },
+          { label: 'MINOR',    color: '#0c4a6e', w: 12, type: 'jackpot', tier: 'minor' },
+          { label: 'MANSIONS', color: '#7f1d1d', w: 7,  type: 'feature', bonus: 'MANSIONS', stampLvl: 3 },
+          { label: 'MAJOR',    color: '#78350f', w: 3,  type: 'jackpot', tier: 'major' }
+        ]
+      },
+      7: {
+        title: 'GOLD SUPER WHEEL!',
+        cls: 'gold',
+        face: './assets/wheel-gold.jpg',
+        wedges: [
+          { label: 'SUPER SAW', color: '#b45309', w: 36, type: 'feature', bonus: 'SUPER_SAW', stampLvl: 2 },
+          { label: 'MINOR',     color: '#0c4a6e', w: 20, type: 'jackpot', tier: 'minor' },
+          { label: 'MANSIONS',  color: '#991b1b', w: 20, type: 'feature', bonus: 'MANSIONS', stampLvl: 3 },
+          { label: 'MAJOR',     color: '#7c2d12', w: 10, type: 'jackpot', tier: 'major' },
+          { label: 'SUPER SAW', color: '#d97706', w: 11, type: 'feature', bonus: 'SUPER_SAW', stampLvl: 2 },
+          { label: 'GRAND',     color: '#581c87', w: 3,  type: 'jackpot', tier: 'grand' }
+        ]
+      },
+      8: {
+        title: 'DIAMOND ULTRA WHEEL!',
+        cls: 'diamond',
+        face: './assets/wheel-diamond.jpg',
+        wedges: [
+          { label: 'ULTRA SAW', color: '#0369a1', w: 35, type: 'feature', bonus: 'ULTRA_SAW', stampLvl: 3 },
+          { label: 'MAJOR',     color: '#7c2d12', w: 20, type: 'jackpot', tier: 'major' },
+          { label: 'MANSIONS',  color: '#991b1b', w: 22, type: 'feature', bonus: 'MANSIONS', stampLvl: 3 },
+          { label: 'GRAND',     color: '#581c87', w: 8,  type: 'jackpot', tier: 'grand' },
+          { label: 'ULTRA SAW', color: '#0284c7', w: 12, type: 'feature', bonus: 'ULTRA_SAW', stampLvl: 3 },
+          { label: 'MAJOR',     color: '#b45309', w: 3,  type: 'jackpot', tier: 'major' }
+        ]
+      }
+    };
+
+    const spinBonusWheel = async (tier) => {
+      const cfg = WHEEL_CONFIGS[tier] || WHEEL_CONFIGS[6];
+      const wSum = cfg.wedges.reduce((a, b) => a + b.w, 0);
+      let r = Math.random() * wSum;
+      let winIdx = 0;
+      for (let i = 0; i < cfg.wedges.length; i++) {
+        r -= cfg.wedges[i].w;
+        if (r <= 0) { winIdx = i; break; }
+      }
+      const n = cfg.wedges.length;
+      const segDeg = 360 / n;
+      const overlay = document.getElementById('feature-overlay');
+      const wrap = document.getElementById('wheel-wrap');
+      const disc = document.getElementById('wheel-disc');
+      const ptr = document.getElementById('wheel-pointer');
+      const labelsEl = document.getElementById('wheel-labels');
+
+      const faceImg = document.getElementById('wheel-face-img');
+      disc.className = cfg.cls;
+      wrap.classList.remove('win-celebrate', 'visible');
+      disc.style.transition = 'none';
+      disc.style.transform = 'rotate(0deg)';
+      const stops = cfg.wedges.map((w, i) => `${w.color} ${i * segDeg}deg ${(i + 1) * segDeg}deg`).join(', ');
+      disc.style.background = `conic-gradient(${stops})`;
+      if (faceImg && cfg.face) faceImg.src = cfg.face;
+      labelsEl.innerHTML = '';
+      cfg.wedges.forEach((w, i) => {
+        const ang = i * segDeg + segDeg / 2;
+        const d = document.createElement('div');
+        d.className = 'wheel-lbl';
+        d.textContent = w.label;
+        // Clean radial centering inside each conic-gradient pie wedge
+        d.style.transform = `translateY(-50%) rotate(${ang - 90}deg)`;
+        labelsEl.appendChild(d);
+      });
+
+      // Side-by-side wheel mode so the circular wheel & text NEVER clip
+      await triggerFlash(180);
+      overlay.classList.add('wheel-mode');
+      wrap.classList.add('show');
+      showOverlay(cfg.title, 'Get ready...');
+      showRibbon(`🎡 ${cfg.title}`, 0);
+      toast(`${cfg.title} Spinning...`);
+      await sleep(70);
+      wrap.classList.add('visible');
+      await sleep(720);
+
+      document.getElementById('feature-sub').textContent = 'Spinning for extra houses or a jackpot!';
+      // Force reflow then spin 5.2s with long nail-biting slowdown crawl
+      void disc.offsetWidth;
+      const targetCenter = winIdx * segDeg + segDeg / 2;
+      const jitter = (Math.random() - 0.5) * (segDeg * 0.42);
+      const finalDeg = 360 * 7 + (360 - targetCenter) + jitter;
+      disc.style.transition = 'transform 5.2s cubic-bezier(0.06, 0.88, 0.12, 1)';
+      disc.style.transform = `rotate(${finalDeg}deg)`;
+
+      // Decelerating pointer flicks + crisp carnival peg clicks matching the slowing wheel
+      const tickOffsets = [
+        110, 210, 320, 440, 570, 710, 860, 1020, 1190, 1380, 1580,
+        1800, 2040, 2300, 2580, 2880, 3210, 3560, 3920, 4280, 4610, 4890, 5090
+      ];
+      tickOffsets.forEach((ms) => {
+        setTimeout(() => {
+          SFX.wheelTick();
+          ptr.classList.remove('tick');
+          void ptr.offsetWidth;
+          ptr.classList.add('tick');
+        }, ms);
+      });
+      await sleep(5350);
+
+      // Celebrate winning wedge with glowing marquee bulbs + fanfare
+      const prize = cfg.wedges[winIdx];
+      wrap.classList.add('win-celebrate');
+      SFX.win(true);
+      document.getElementById('feature-sub').textContent = `Landed on: ${prize.label}!`;
+      toast(`Wheel landed on ${prize.label}!`);
+      await sleep(1900);
+
+      // Smooth flash + fade/scale-out transition back to the reels
+      await triggerFlash(180);
+      wrap.classList.remove('visible', 'win-celebrate');
+      hideOverlay();
+      await sleep(540);
+      wrap.classList.remove('show');
+      overlay.classList.remove('wheel-mode');
+      await sleep(460);
+      return prize;
+    };
+
+    // Authentic Huff N' Puff horizontal Buzz Saw slide:
+    // Each cell a saw crosses upgrades by +1 step (Empty -> Straw -> Stick -> Brick), NEVER jumping straight to Brick!
+    const runBuzzsawSlide = async (sawCoords, extraPasses = 0) => {
+      const { colW, rowH } = getDims();
+
+      const applyOneUpgradeStep = (c, r) => {
+        const prev = profile.frames[c][r];
+        if (prev >= 3) return;
+        const next = prev + 1;
+        profile.frames[c][r] = next;
+        frameFlashes[`${c},${r}`] = 0.85;
+        symbolPops[`${c},${r}`] = 0.9;
+        const x = c * colW + colW / 2, y = r * rowH + rowH / 2;
+        if (next === 1) {
+          profile.materials.straw += 1;
+          spawnPopup(c, r, 'STRAW!', '#fde047');
+          spawnBurst(x, y, 0xfacc15, 8, 95);
+        } else if (next === 2) {
+          profile.materials.wood += 1;
+          spawnPopup(c, r, 'STICK!', '#fb923c');
+          spawnBurst(x, y, 0xfb923c, 10, 110);
+        } else {
+          profile.materials.brick += 1;
+          spawnPopup(c, r, 'BRICK!', '#f87171');
+          spawnBurst(x, y, 0xef4444, 12, 130);
+        }
+        SFX.hatClang(next);
+      };
+
+      showRibbon('⚙️ BUZZ SAWS SLIDING RIGHT!', 0);
+      toast('Buzz saws cutting across the reels!');
+      await sleep(420);
+
+      const touchedCells = [];
+      for (const [sc, sr, symId] of sawCoords) {
+        // Highlight saw BIG before it launches
+        symbolPops[`${sc},${sr}`] = 1.0;
+        renderScene();
+        await sleep(220);
+
+        SFX.sawWhirr();
+        const tex = symbolTextures[symId] || symbolTextures[6];
+        let mover = null;
+        if (tex) {
+          mover = new PIXI.Sprite(tex);
+          const fit = Math.min((colW * 1.02) / tex.width, (rowH * 1.02) / tex.height) * state.iconZoom;
+          mover.scale.set(fit);
+          mover.anchor.set(0.5);
+          mover.position.set(sc * colW + colW / 2, sr * rowH + rowH / 2);
+          fxLayer.addChild(mover);
+        }
+        grid[sc][sr] = 10 + ((sc + sr) % 5);
+        renderScene();
+
+        // Slide across columns sc..4 upgrading each cell +1 step with flying spark trails
+        for (let c = sc; c <= 4; c++) {
+          applyOneUpgradeStep(c, sr);
+          touchedCells.push([c, sr]);
+          renderScene();
+          if (mover) {
+            const targetX = (c + 1) * colW + colW / 2;
+            const steps = 8;
+            const dx = (targetX - mover.x) / steps;
+            for (let s = 0; s < steps; s++) {
+              mover.x += dx;
+              mover.rotation += 0.42;
+              if (s % 2 === 0) spawnBurst(mover.x - colW * 0.25, mover.y + (Math.random() - 0.5) * 14, symId === 8 ? 0x7dd3fc : symId === 7 ? 0xfde047 : 0xe2e8f0, 2, 75);
+              await sleep(26);
+            }
+          } else {
+            await sleep(190);
+          }
+        }
+        if (mover) { fxLayer.removeChild(mover); mover.destroy(); }
+        await sleep(220);
+      }
+
+      // Super / Ultra / Mansions perform visible step-by-step upgrade sweeps (never skipping straight to Brick!)
+      for (let pass = 0; pass < extraPasses; pass++) {
+        showRibbon(pass === 0 ? '✨ UPGRADING HOUSES!' : '🔥 MANSION UPGRADE!', 0);
+        toast(pass === 0 ? 'Upgrading frames one tier...' : 'Upgrading houses to Brick!');
+        await sleep(360);
+        const unique = [];
+        const seen = new Set();
+        for (const [c, r] of touchedCells) {
+          const k = `${c},${r}`;
+          if (!seen.has(k) && profile.frames[c][r] < 3) { seen.add(k); unique.push([c, r]); }
+        }
+        for (const [c, r] of unique) {
+          applyOneUpgradeStep(c, r);
+          renderScene();
+          await sleep(130);
+        }
+        await sleep(340);
+      }
+      renderScene();
+      syncMeters();
+    };
+
+    // Escalating Celebration Popup for ANY win >= 6x bet!
+    const WIN_TIERS = [
+      { min: 200, title: 'SENSATIONAL!', msg: 'Jackpot Legend! You Won',  img: './assets/win-mega.jpg', filter: 'hue-rotate(195deg) saturate(1.38) brightness(1.08)', titleCol: '#7dd3fc', hold: 3800 },
+      { min: 75,  title: 'EPIC WIN!',    msg: 'Unbelievable! You Won',    img: './assets/win-mega.jpg', filter: 'hue-rotate(-85deg) saturate(1.25) brightness(1.04)', titleCol: '#e9d5ff', hold: 3200 },
+      { min: 35,  title: 'MEGA WIN!',    msg: 'Incredible! You Won',      img: './assets/win-mega.jpg', filter: 'none',                                               titleCol: '#fca5a5', hold: 2800 },
+      { min: 15,  title: 'BIG WIN!',     msg: 'Awesome Win! You Won',     img: './assets/win-big.jpg',  filter: 'none',                                               titleCol: '#fde047', hold: 2400 },
+      { min: 6,   title: 'NICE WIN!',    msg: 'Congrats! You Won',        img: './assets/win-big.jpg',  filter: 'hue-rotate(14deg) saturate(0.92) brightness(0.98)',  titleCol: '#fef08a', hold: 2000 }
+    ];
+    let wcSkip = false;
+    document.getElementById('win-celebrate').addEventListener('click', () => { wcSkip = true; });
+    const showWinCelebration = async (amount, bet) => {
+      const mult = amount / Math.max(0.01, bet);
+      const tier = WIN_TIERS.find((t) => mult >= t.min);
+      if (!tier) return;
+      const el = document.getElementById('win-celebrate');
+      const bg = document.getElementById('win-celebrate-bg');
+      const titleEl = document.getElementById('wc-title');
+      const msgEl = document.getElementById('wc-msg');
+      const amtEl = document.getElementById('wc-amount');
+      const multEl = document.getElementById('wc-mult');
+
+      bg.src = tier.img;
+      bg.style.filter = tier.filter;
+      titleEl.textContent = tier.title;
+      titleEl.style.color = tier.titleCol;
+      msgEl.textContent = tier.msg;
+      amtEl.textContent = fmt(0);
+      multEl.textContent = `${mult.toFixed(1)}× BET`;
+      wcSkip = false;
+      el.classList.add('show');
+      SFX.win(mult >= 15);
+      shakeCabinet();
+
+      // Count up the dollar win inside the celebration popup
+      const countDur = Math.min(1800, 750 + mult * 8);
+      const t0 = performance.now();
+      let tick = 0;
+      while (!wcSkip) {
+        const p = Math.min(1, (performance.now() - t0) / countDur);
+        const eased = 1 - Math.pow(1 - p, 3);
+        amtEl.textContent = fmt(amount * eased);
+        document.getElementById('m-win').textContent = fmt(amount * eased);
+        if (tick % 3 === 0 && p < 0.95) SFX.coinTick(tick);
+        tick++;
+        if (p >= 1) break;
+        await sleep(30);
+      }
+      amtEl.textContent = fmt(amount);
+      document.getElementById('m-win').textContent = fmt(amount);
+
+      const holdEnd = performance.now() + tier.hold;
+      while (!wcSkip && performance.now() < holdEnd) await sleep(60);
+
+      el.classList.remove('show');
+      await sleep(380);
+    };
+
+    const awardJackpot = (tier, bet = BETS[profile.betIdx]) => {
+      const amt = getJackpotValue(tier, bet);
+      profile.jpBonus[tier] = 0;
+      return amt;
+    };
+
+    // Weighted house multipliers — realistic & low so bet-scaled WORDS dominate combined houses!
+    // Straw: 0.10x - 1.50x | Wood: 0.25x - 2.50x | Brick (non-word): 0.75x - 10x (rare spikes up to 1000x)
+    const rollRange = (min, max) => min + Math.random() * (max - min);
+    const rollHouseMult = (lvl) => {
+      const r = Math.random();
+      if (lvl === 1) {
+        if (r < 0.75) return rollRange(0.10, 0.40);
+        if (r < 0.95) return rollRange(0.40, 0.80);
+        if (r < 0.995) return rollRange(0.80, 1.20);
+        return rollRange(1.20, 1.50);
+      }
+      if (lvl === 2) {
+        if (r < 0.72) return rollRange(0.25, 0.85);
+        if (r < 0.93) return rollRange(0.85, 1.50);
+        if (r < 0.99) return rollRange(1.50, 2.10);
+        return rollRange(2.10, 2.50);
+      }
+      // Brick Mansion (non-word): way lower day-to-day, tiny ultra-rare spike
+      if (r < 0.72) return rollRange(0.75, 2.50);
+      if (r < 0.92) return rollRange(2.50, 5.00);
+      if (r < 0.98) return rollRange(5.00, 12.00);
+      if (r < 0.996) return rollRange(12.00, 35.00);
+      if (r < 0.9995) return rollRange(35.00, 100.00);
+      return rollRange(100.00, 1000.00);
+    };
+
+    const runBlowdownFinale = async (bet) => {
+      const { colW, rowH } = getDims();
+      state.inBlowdown = true;
+      houseStates = {};
+      camTargetScale = 1.0; camTargetFocusX = 0.5;
+      showRibbon('🏡 BUILDING YOUR HOUSES!', 0);
+      toast('Free Spins Complete! Revealing your houses...');
+      await sleep(360);
+
+      // STEP 1: Softly cross-fade ALL framed spots into their Nano Banana houses at 60fps (ZERO clicking/flashing!)
+      for (let c = 0; c < 5; c++) {
+        for (let r = 0; r < 3; r++) {
+          const lvl = profile.frames[c][r];
+          if (lvl <= 0) continue;
+          const k = `${c},${r}`;
+          houseStates[k] = {
+            lvl, mode: 'house', fadeT: 0, dropT: 0,
+            tilt: (Math.random() > 0.5 ? 1 : -1) * (0.16 + Math.random() * 0.14)
+          };
+        }
+      }
+      renderScene();
+      await sleep(1650); // ~0.55s silky fade-in + ~1.1s admiring your village
+
+      const wolfEl = document.getElementById('wolf-overlay');
+      let totalBonus = 0;
+      const waves = [
+        { lvl: 1, name: 'STRAW HOUSES',   color: '#fde047', mat: 'straw', burst: 0xfacc15 },
+        { lvl: 2, name: 'WOOD HOUSES',    color: '#fb923c', mat: 'wood',  burst: 0xfb923c },
+        { lvl: 3, name: 'BRICK MANSIONS', color: '#fca5a5', mat: 'brick', burst: 0xef4444 }
+      ];
+
+      // STEP 2 -> 3 -> 4: Wolf blows a tier -> ALL houses in that tier smoothly drop at 60fps -> win badges fade in!
+      for (const wv of waves) {
+        const hits = [];
+        for (let c = 0; c < 5; c++) for (let r = 0; r < 3; r++) {
+          if (profile.frames[c][r] === wv.lvl) hits.push([c, r]);
+        }
+        if (hits.length === 0) continue;
+
+        showRibbon(`💨 BLOWING DOWN ${wv.name}!`, 0);
+        toast(`Wolf blowing down ${hits.length}× ${wv.name}!`);
+        wolfEl.classList.add('show');
+        SFX.wolfBlow();
+        shakeAmt = wv.lvl === 3 ? 5 : 3;
+        for (let g = 0; g < 16; g++) {
+          spawnBurst(colW * 0.6 + Math.random() * colW * 3.8, Math.random() * rowH * 3, wv.burst, 2, 130);
+        }
+        await sleep(920);
+        wolfEl.classList.remove('show');
+        await sleep(180);
+
+        // Pre-roll payouts for this entire tier
+        const reveals = [];
+        let waveHasWord = false;
+        for (const [c, r] of hits) {
+          let payout, label, color = wv.color, big = false;
+          if (wv.lvl === 3) {
+            const wr = Math.random();
+            if (wr < 0.0008) {
+              payout = awardJackpot('grand', bet); label = `GRAND\n${fmt(payout)}`; color = '#fef08a'; big = true; waveHasWord = true;
+            } else if (wr < 0.0053) {
+              payout = awardJackpot('major', bet); label = `MAJOR\n${fmt(payout)}`; color = '#fb923c'; big = true; waveHasWord = true;
+            } else if (wr < 0.0303) {
+              payout = awardJackpot('minor', bet); label = `MINOR\n${fmt(payout)}`; color = '#38bdf8'; big = true; waveHasWord = true;
+            } else if (wr < 0.1103) {
+              payout = awardJackpot('mini', bet);  label = `MINI\n${fmt(payout)}`;  color = '#34d399'; big = true; waveHasWord = true;
+            } else {
+              const mult = rollHouseMult(3);
+              payout = +(bet * mult).toFixed(2);
+              label = fmt(payout);
+              big = mult >= 20;
+            }
+          } else {
+            payout = +(bet * rollHouseMult(wv.lvl)).toFixed(2);
+            label = fmt(payout);
+          }
+          totalBonus = +(totalBonus + payout).toFixed(2);
+          profile.materials[wv.mat] += wv.lvl === 3 ? 2 : 1;
+          reveals.push({ c, r, label, color, big });
+        }
+
+        // Smoothly drop ALL houses of this wave together at 60fps via app.ticker!
+        for (const rv of reveals) {
+          const hs = houseStates[`${rv.c},${rv.r}`];
+          if (hs) { hs.mode = 'drop'; hs.dropT = 0; }
+        }
+        await sleep(660);
+
+        // Softly fade ALL win badges of this wave in together with ONE clean musical chime (no overlapping clicks!)
+        for (const rv of reveals) {
+          const k = `${rv.c},${rv.r}`;
+          houseStates[k] = { lvl: wv.lvl, mode: 'prize', label: rv.label, color: rv.color, big: rv.big, fadeT: 0, dropT: 0 };
+          profile.frames[rv.c][rv.r] = 0;
+          spawnBurst(rv.c * colW + colW / 2, rv.r * rowH + rowH / 2, wv.burst, rv.big ? 16 : 8, rv.big ? 140 : 95);
+        }
+        SFX.win(waveHasWord || wv.lvl === 3);
+        renderScene();
+        await sleep(waveHasWord ? 1350 : 980);
+      }
+
+      // Hold the entire revealed cash village so you can savor it, then smoothly transition to total card
+      await sleep(1100);
+      houseStates = {};
+      renderScene();
+      profile.frames = Array.from({ length: 5 }, () => [0, 0, 0]);
+      state.inBlowdown = false;
+      state.inFreeSpins = false;
+      state.bonusType = '';
+      state.fsPlayed = 0;
+      document.getElementById('reel-screen').classList.remove('bonus-active');
+      showOverlay('BLOWDOWN TOTAL!', `${fmt(totalBonus)} WON!`);
+      showRibbon(`BLOWDOWN TOTAL: ${fmt(totalBonus)}`, 0);
+      toast(`Blowdown Finale Complete! +${fmt(totalBonus)} Won!`);
+      SFX.win(true);
+      await animateWinMeter(totalBonus, 1050);
+      await sleep(1200);
+      hideOverlay();
+      await sleep(450);
+      return totalBonus;
+    };
+
+    const buildReelStrip = (colIdx, startCol, targetCol, length) => {
+      // Layout: [0]=top buffer, [1,2,3]=targetCol, [4..length-5]=fixed scroll symbols, [length-4..length-2]=startCol, [length-1]=bottom buffer
+      const strip = new Array(length);
+      const nonSawRoyal = () => 10 + Math.floor(Math.random() * 5);
+      strip[0] = nonSawRoyal();
+      strip[1] = targetCol[0];
+      strip[2] = targetCol[1];
+      strip[3] = targetCol[2];
+      strip[length - 4] = startCol[0];
+      strip[length - 3] = startCol[1];
+      strip[length - 2] = startCol[2];
+      strip[length - 1] = nonSawRoyal();
+      let lastSawIdx = -99;
+      for (let i = 4; i <= length - 5; i++) {
+        let sym = pickSym(state.inFreeSpins);
+        // Never allow buzzsaws during Free Spins or closer than 3 rows apart on the same reel strip
+        if (sym >= 6 && sym <= 8 && (state.inFreeSpins || i - lastSawIdx < 3)) {
+          sym = nonSawRoyal();
+        }
+        if (sym >= 6 && sym <= 8) lastSawIdx = i;
+        strip[i] = sym;
+      }
+      // Make sure targetCol doesn't put a stray saw right next to strip[4]
+      if (targetCol.some((v) => v >= 6 && v <= 8) && strip[4] >= 6 && strip[4] <= 8) strip[4] = nonSawRoyal();
+      return strip;
+    };
+
+    const animateReelSpin = async (targetGrid) => {
+      const { colW, rowH } = getDims();
+      const start = performance.now();
+      // Fixed physical strip per column — longer strips on later reels so they scroll at matching physical speed!
+      const stripLengths = [18, 34, 38, 42, 46];
+      const stopTimes = [820, 1100, 1380, 1660, 1940];
+      const startPos = [0, 0, 0, 0, 0];
+      const stopped = [false, false, false, false, false];
+      const prevPos = [0, 0, 0, 0, 0];
+      // Track exact start/pos of each column's final deceleration into index 1 (target)
+      const settleStartAt = [0, 0, 0, 0, 0];
+      const settleStartPos = [0, 0, 0, 0, 0];
+      const settleDur = [0, 0, 0, 0, 0];
+      for (let c = 0; c < 5; c++) {
+        reelStrips[c] = buildReelStrip(c, grid[c], targetGrid[c], stripLengths[c]);
+        startPos[c] = stripLengths[c] - 4; // exact row index of current visible startCol
+        reelPos[c] = startPos[c];
+        prevPos[c] = startPos[c];
+        reelOffsets[c] = 0;
+        reelSpeeds[c] = 0;
+      }
+      // Column 0 starts its clean roll right away
+      settleStartAt[0] = 0;
+      settleStartPos[0] = startPos[0];
+      settleDur[0] = stopTimes[0];
+
+      stoppedReels = [false, false, false, false, false];
+      teaseReels = [null, null, null, null, null];
+      camTargetScale = 1.0; camTargetFocusX = 0.5;
+      SFX.spinStart();
+      let hatsLanded = 0;
+      let sawsLanded = 0;
+      let lastTick = 0;
+      let lastTeaseChime = 0;
+      let prevFrame = performance.now();
+
+      while (!stopped.every(Boolean)) {
+        // Bulletproof instant slam-stop: snap ALL 5 reels straight onto exact row alignment & exit cleanly!
+        if (state.slamRequested) {
+          for (let c = 0; c < 5; c++) {
+            stopped[c] = true;
+            stoppedReels[c] = true;
+            teaseReels[c] = null;
+            reelSpeeds[c] = 0;
+            reelPos[c] = 1.0;
+            reelOffsets[c] = 0;
+            reelStrips[c] = null;
+            grid[c] = [...targetGrid[c]];
+            for (let r = 0; r < 3; r++) {
+              const v = grid[c][r];
+              const cx = c * colW + colW / 2, cy = r * rowH + rowH / 2;
+              if (v === 9) {
+                hatsLanded++;
+                symbolPops[`${c},${r}`] = 1.0;
+                spawnBurst(cx, cy, 0xfde047, 8, 95);
+              } else if (v >= 6 && v <= 8) {
+                sawsLanded++;
+                symbolPops[`${c},${r}`] = 1.0;
+                spawnBurst(cx, cy, v === 8 ? 0x7dd3fc : v === 7 ? 0xfde047 : 0xe2e8f0, 11, 120);
+              }
+            }
+          }
+          SFX.reelStop(4);
+          break;
+        }
+
+        const now = performance.now();
+        const dtSec = Math.min(0.05, (now - prevFrame) / 1000);
+        prevFrame = now;
+        const elapsed = now - start;
+        const activeTease = teaseReels.some(Boolean);
+
+        if (activeTease && now - lastTeaseChime > 340) {
+          SFX.tease(stopped.filter(Boolean).length);
+          lastTeaseChime = now;
+        } else if (now - lastTick > (activeTease ? 165 : 92)) {
+          SFX.tick(stopped.filter(Boolean).length);
+          lastTick = now;
+        }
+
+        // First non-stopped column is the ONLY one actively decelerating into its final target
+        const activeCol = stopped.findIndex((s) => !s);
+
+        for (let c = 0; c < 5; c++) {
+          if (stopped[c]) {
+            reelSpeeds[c] = 0;
+            reelOffsets[c] = 0;
+            continue;
+          }
+
+          // Columns waiting behind the active column keep cruising continuously downward (NEVER pre-stopping!)
+          if (c > activeCol) {
+            const loopMax = stripLengths[c] - 5;
+            const loopMin = 15;
+            let p = reelPos[c] - dtSec * 14.5;
+            if (p < loopMin) p = loopMax - (loopMin - p) % (loopMax - loopMin);
+            reelSpeeds[c] = Math.max(0.28, Math.abs(prevPos[c] - p));
+            prevPos[c] = p;
+            reelPos[c] = p;
+            continue;
+          }
+
+          const remaining = stopTimes[c] - elapsed;
+          if (remaining <= 0) {
+            stopped[c] = true;
+            stoppedReels[c] = true;
+            teaseReels[c] = null;
+            reelSpeeds[c] = 0;
+            reelPos[c] = 1.0;
+            reelStrips[c] = null;
+            grid[c] = [...targetGrid[c]];
+            reelOffsets[c] = 0; // smooth arrival into exact row alignment!
+            SFX.reelStop(c);
+            spawnBurst(c * colW + colW / 2, rowH * 2.85, 0xf5c242, 4, 65);
+
+            // Celebrate Hard Hats & Buzz Saws as each reel stops!
+            for (let r = 0; r < 3; r++) {
+              const v = grid[c][r];
+              const cx = c * colW + colW / 2, cy = r * rowH + rowH / 2;
+              if (v === 9) {
+                hatsLanded++;
+                spawnHatLandEffect(c, r, Math.min(3, Math.max(1, profile.frames[c][r] + 1)));
+                SFX.hatClang(1);
+              } else if (v >= 6 && v <= 8) {
+                sawsLanded++;
+                symbolPops[`${c},${r}`] = 1.0;
+                SFX.sawHit(v);
+                spawnBurst(cx, cy, v === 8 ? 0x7dd3fc : v === 7 ? 0xfde047 : 0xe2e8f0, v === 8 ? 18 : 13, 135);
+              }
+            }
+
+            // Prepare the NEXT column cleanly from its live cruising position!
+            const nextCol = c + 1;
+            if (nextCol < 5 && !state.slamRequested) {
+              // ONLY tease when STILL 1 away (=== 2 saws, or 3..5 hats — NEVER tease after already winning 3 saws or 6 hats!)
+              const sawTease = !state.inFreeSpins && !state.slamRequested && sawsLanded === 2;
+              const hatTease = !state.inFreeSpins && !state.slamRequested && hatsLanded < 6 && ((hatsLanded >= 3 && nextCol >= 3) || hatsLanded >= 5);
+              settleStartAt[nextCol] = elapsed;
+              // Always ensure plenty of strip distance left for a silky suspenseful roll (especially on column 4!)
+              if (sawTease || hatTease) {
+                teaseReels[nextCol] = sawTease ? 'saw' : 'hat';
+                settleStartPos[nextCol] = Math.max(reelPos[nextCol], 15.0);
+                reelPos[nextCol] = settleStartPos[nextCol];
+                prevPos[nextCol] = settleStartPos[nextCol];
+                settleDur[nextCol] = 2200;
+                stopTimes[nextCol] = elapsed + settleDur[nextCol];
+                camTargetScale = 1.15;
+                camTargetFocusX = (nextCol + 0.5) / 5;
+                showRibbon(sawTease ? '⚡ 1 MORE BUZZ SAW!' : '🔥 WATCH FOR HARD HATS!', 2100);
+              } else {
+                settleStartPos[nextCol] = Math.max(reelPos[nextCol], 6.5);
+                reelPos[nextCol] = settleStartPos[nextCol];
+                prevPos[nextCol] = settleStartPos[nextCol];
+                settleDur[nextCol] = 360;
+                stopTimes[nextCol] = elapsed + settleDur[nextCol];
+                camTargetScale = 1.0;
+                camTargetFocusX = 0.5;
+              }
+            }
+          } else {
+            // Smooth monotonic ease of the active column into strip index 1 (NO symbol swapping ever!)
+            const dur = Math.max(1, settleDur[c]);
+            const u = Math.min(1, Math.max(0, (elapsed - settleStartAt[c]) / dur));
+            const exp = teaseReels[c] ? 4.0 : 2.5;
+            const eased = 1 - Math.pow(1 - u, exp);
+            const nextPos = settleStartPos[c] + (1.0 - settleStartPos[c]) * eased;
+            if (teaseReels[c] && Math.random() < 0.2) {
+              spawnBurst(c * colW + Math.random() * colW, Math.random() * rowH * 3, teaseReels[c] === 'saw' ? 0x7dd3fc : 0xfde047, 1, 55);
+            }
+            const deltaRows = Math.max(0, prevPos[c] - nextPos);
+            prevPos[c] = nextPos;
+            reelPos[c] = nextPos;
+            reelSpeeds[c] = deltaRows;
+          }
+        }
+        renderScene();
+        await sleep(16);
+      }
+
+      // Smoothly pull camera back out & guarantee all 5 reels sit dead-even at row 0!
+      camTargetScale = 1.0; camTargetFocusX = 0.5;
+      teaseReels = [null, null, null, null, null];
+      stoppedReels = [true, true, true, true, true];
+      reelStrips = [null, null, null, null, null];
+      reelPos = [1, 1, 1, 1, 1];
+      reelSpeeds = [0, 0, 0, 0, 0];
+      reelOffsets = [0, 0, 0, 0, 0];
+      renderScene();
+    };
+
+    let lastSpinStartedAt = 0;
+    const spin = async (forcedHats = 0, forcedSawTier = null) => {
+      if (state.inBlowdown) return;
+      if (state.spinning) {
+        // Ignore ultra-rapid double-click bounces in first 120ms, otherwise slam-stop cleanly
+        if (performance.now() - lastSpinStartedAt > 120) state.slamRequested = true;
+        return;
+      }
+      if (pendingSpinTimer) { clearTimeout(pendingSpinTimer); pendingSpinTimer = null; }
+      lastSpinStartedAt = performance.now();
+      profile.betIdx = Math.max(0, Math.min(BETS.length - 1, Number(profile.betIdx) || 0));
+      const bet = BETS[profile.betIdx];
+      const isFree = state.freeSpins > 0;
+
+      if (!isFree) {
+        if (profile.credits < bet) {
+          state.auto = false;
+          state.autoLeft = 0;
+          const msg = `Need ${fmt(bet)} (have ${fmt(profile.credits)}) — lower bet or press +$1K!`;
+          toast(msg);
+          showRibbon(`LOW FOR ${fmt(bet)} — LOWER BET OR +$1K`, 3000);
+          syncMeters();
+          return;
+        }
+        profile.credits = +(profile.credits - bet).toFixed(2);
+        profile.spins += 1;
+        profile.wagered = +(profile.wagered + bet).toFixed(2);
+        if (state.auto && state.autoLeft > 0) {
+          state.autoLeft -= 1;
+        }
+        // Feed bet-scaled progressive bonus pools (fair across all bet sizes!)
+        profile.jpBonus.grand += 0.004;
+        profile.jpBonus.major += 0.008;
+        profile.jpBonus.minor += 0.012;
+        profile.jpBonus.mini  += 0.015;
+      } else {
+        state.freeSpins -= 1;
+        state.fsPlayed += 1;
+        state.inFreeSpins = true;
+      }
+
+      state.spinning = true;
+      state.slamRequested = false;
+      winCells.clear();
+      document.getElementById('status-ribbon').classList.remove('show');
+      clearTimeout(ribbonTimer);
+      syncMeters();
+
+      let totalWin = 0;
+      try {
+      // Build target grid (Gold/Diamond saws excluded from normal picks!)
+      const targetGrid = Array.from({ length: 5 }, () => Array.from({ length: 3 }, () => pickSym(isFree)));
+      if (forcedHats > 0) {
+        let placed = 0;
+        const coords = [];
+        for (let c = 0; c < 5; c++) for (let r = 0; r < 3; r++) coords.push([c, r]);
+        coords.sort(() => Math.random() - 0.5);
+        for (const [c, r] of coords) {
+          if (placed >= forcedHats) break;
+          targetGrid[c][r] = 9;
+          placed++;
+        }
+      }
+      if (forcedSawTier !== null) {
+        // Place 3 Steel saws (one per column); pass 'roll' to apply real 94.5% / 5% / 0.5% odds!
+        targetGrid[0][1] = 6;
+        targetGrid[2][0] = 6;
+        targetGrid[4][2] = (forcedSawTier === 'roll') ? 6 : forcedSawTier;
+      }
+      applySpecialLastBuzzsaw(targetGrid, forcedSawTier === 'roll' ? null : forcedSawTier);
+
+      await animateReelSpin(targetGrid);
+
+      // Collect Hard Hats & Buzz Saws. Houses ONLY build/count up inside a bonus!
+      const hatCoords = [];
+      const sawCoords = [];
+      let topSawTier = 6;
+      for (let c = 0; c < 5; c++) {
+        for (let r = 0; r < 3; r++) {
+          const v = grid[c][r];
+          if (v >= 6 && v <= 8) {
+            sawCoords.push([c, r, v]);
+            if (v > topSawTier) topSawTier = v;
+          }
+          if (v === 9) hatCoords.push([c, r]);
+        }
+      }
+      const hats = hatCoords.length;
+
+      // Upgrade helper (only called inside a bonus or on the 6+ triggering hats)
+      const upgradeHouseAt = async (c, r, allowRedirect = true) => {
+        const prev = profile.frames[c][r];
+        if (prev >= 3) {
+          if (!allowRedirect) return;
+          // Authentic rule: if Hard Hat lands on an existing Brick during Free Spins, FLY the hat to another cell!
+          const candidates = [];
+          for (let uc = 0; uc < 5; uc++) for (let ur = 0; ur < 3; ur++) {
+            if (profile.frames[uc][ur] < 3) candidates.push([uc, ur]);
+          }
+          if (candidates.length === 0) return;
+          const [uc, ur] = candidates[Math.floor(Math.random() * candidates.length)];
+          toast('Max Brick! Hard Hat flying to upgrade another spot!');
+          await animateFlyingHat(c, r, uc, ur);
+          const upNext = profile.frames[uc][ur] + 1;
+          profile.frames[uc][ur] = upNext;
+          spawnHatLandEffect(uc, ur, upNext);
+          if (upNext === 1) { profile.materials.straw += 1; spawnPopup(uc, ur, 'STRAW!', '#fde047'); }
+          else if (upNext === 2) { profile.materials.wood += 1; spawnPopup(uc, ur, 'WOOD!', '#fb923c'); }
+          else { profile.materials.brick += 1; spawnPopup(uc, ur, 'BRICK!', '#f87171'); }
+          SFX.hatClang(upNext);
+          renderScene();
+          syncMeters();
+          await sleep(160);
+          return;
+        }
+        const next = prev + 1;
+        profile.frames[c][r] = next;
+        spawnHatLandEffect(c, r, next);
+        if (next === 1) { profile.materials.straw += 1; spawnPopup(c, r, 'STRAW!', '#fde047'); }
+        else if (next === 2) { profile.materials.wood += 1; spawnPopup(c, r, 'WOOD!', '#fb923c'); }
+        else { profile.materials.brick += 1; spawnPopup(c, r, 'BRICK!', '#f87171'); }
+        SFX.hatClang(next);
+        renderScene();
+      };
+
+      // Only place/upgrade houses when currently inside Free Spins (sequentially so flying hats read clearly!)
+      if (isFree && hats > 0) {
+        for (const [c, r] of hatCoords) {
+          await upgradeHouseAt(c, r, true);
+        }
+      }
+
+      // Evaluate 243-Ways line wins
+      const res = evalWays(bet);
+      winCells = res.cells;
+      totalWin = res.total;
+
+      // Trigger Bonus:
+      // 1) 3+ Buzz Saws (base game) -> Wheel Spin -> Slide Saws Right (extra houses!) -> SAME 6 Free Spins!
+      // 2) 6+ Hard Hats (base game) -> Stamp Straw frames on triggering hats -> SAME 6 Free Spins!
+      // 3) During Free Spins: 3+ Hard Hats -> +1 Free Spin (HARD CAPPED at MAX_BONUS_SPINS = 12)
+      let triggeredFS = false;
+      const canAddSpin = (state.fsPlayed + state.freeSpins) < MAX_BONUS_SPINS;
+
+      if (!isFree && sawCoords.length >= 3) {
+        // Dramatic trigger hold: pulse all 3+ Buzz Saws BIGGER with sparks before zooming to the Wheel!
+        showRibbon(`⚙️ ${sawCoords.length}× BUZZ SAWS → WHEEL FEATURE!`, 0);
+        toast(`${sawCoords.length} Buzz Saws! Entering Bonus Wheel...`);
+        sawCoords.forEach(([sc, sr, sid]) => {
+          symbolPops[`${sc},${sr}`] = 1.15;
+          const { colW, rowH } = getDims();
+          spawnBurst(sc * colW + colW / 2, sr * rowH + rowH / 2, sid === 8 ? 0x7dd3fc : sid === 7 ? 0xfde047 : 0xe2e8f0, 14, 135);
+        });
+        SFX.win(true);
+        shakeCabinet();
+        renderScene();
+        await sleep(1150);
+
+        const prize = await spinBonusWheel(topSawTier);
+        if (prize.type === 'jackpot') {
+          const jpAmt = awardJackpot(prize.tier, bet);
+          totalWin = +(totalWin + jpAmt).toFixed(2);
+          showOverlay(`${prize.tier.toUpperCase()} JACKPOT!`, `${fmt(jpAmt)} WON!`);
+          showRibbon(`🏆 ${prize.tier.toUpperCase()} JACKPOT ${fmt(jpAmt)}!`, 0);
+          toast(`${prize.tier.toUpperCase()} Jackpot Won! +${fmt(jpAmt)}`);
+          shakeCabinet();
+          SFX.win(true);
+          await animateWinMeter(jpAmt, 900);
+          await sleep(1100);
+          hideOverlay();
+          await sleep(450);
+        } else {
+          // Fresh bonus board + slide each buzz saw horizontally right.
+          // STRICT +1 step per pass: Empty -> Twig/Straw -> Wood -> Brick (NEVER jumps straight to Brick, NEVER downgrades!)
+          profile.frames = Array.from({ length: 5 }, () => [0, 0, 0]);
+          await runBuzzsawSlide(sawCoords, 0);
+          await sleep(420);
+          triggeredFS = true;
+          state.freeSpins = 6;
+          state.fsPlayed = 0;
+          state.bonusType = prize.bonus;
+          state.inFreeSpins = true;
+          profile.bonuses += 1;
+          document.getElementById('reel-screen').classList.add('bonus-active');
+          showOverlay(`${prize.label}!`, '6 Free Spins — build Straw → Stick → Brick!');
+          showRibbon(`🎉 ${prize.label} → 6 FREE SPINS!`, 3200);
+          SFX.win(true);
+          await sleep(1500);
+          hideOverlay();
+          await sleep(450);
+        }
+      } else if (!isFree && hats >= 6) {
+        // Dramatic hold pulsing all 6+ Hard Hats before transitioning into Free Spins
+        showRibbon(`🎉 ${hats} HARD HATS → FREE SPINS!`, 0);
+        hatCoords.forEach(([hc, hr]) => {
+          symbolPops[`${hc},${hr}`] = 1.15;
+          const { colW, rowH } = getDims();
+          spawnBurst(hc * colW + colW / 2, hr * rowH + rowH / 2, 0xfacc15, 12, 120);
+        });
+        SFX.win(true);
+        shakeCabinet();
+        renderScene();
+        await sleep(950);
+
+        profile.frames = Array.from({ length: 5 }, () => [0, 0, 0]);
+        for (const [c, r] of hatCoords) await upgradeHouseAt(c, r, false);
+        renderScene();
+        await sleep(450);
+        triggeredFS = true;
+        state.freeSpins = 6;
+        state.fsPlayed = 0;
+        state.bonusType = 'HAT';
+        state.inFreeSpins = true;
+        profile.bonuses += 1;
+        document.getElementById('reel-screen').classList.add('bonus-active');
+        showOverlay('6 FREE SPINS!', `${hats} Hard Hats! Build Straw → Stick → Brick!`);
+        showRibbon(`🎉 ${hats} HARD HATS → 6 FREE SPINS!`, 3200);
+        SFX.win(true);
+        await sleep(1500);
+        hideOverlay();
+        await sleep(450);
+      } else if (isFree && hats >= 3 && canAddSpin) {
+        state.freeSpins += 1;
+        showRibbon(`+1 FREE SPIN! (${state.freeSpins} left)`, 2200);
+      }
+
+      // Blowdown Finale triggers strictly when Free Spins finish
+      if (isFree && state.freeSpins === 0) {
+        totalWin = +(totalWin + await runBlowdownFinale(bet)).toFixed(2);
+      } else if (triggeredFS) {
+        toast(`${state.bonusType === 'HAT' ? 'Hard Hat Bonus!' : 'Buzz Saw Feature!'} 6 Free Spins!`);
+      } else if (totalWin > 0) {
+        SFX.win(totalWin >= bet * 10);
+        showRibbon(totalWin >= bet * 10 ? `BIG WIN! ${fmt(totalWin)}` : `WIN ${fmt(totalWin)}`, 0);
+        if (totalWin >= bet * 10) shakeCabinet();
+        if (isFree) {
+          toast(`Win ${fmt(totalWin)}${hats > 0 ? ` • ${hats} Hard Hat${hats > 1 ? 's' : ''}!` : ''}`);
+        } else {
+          toast(`Win ${fmt(totalWin)}${hats > 0 ? ` • ${hats}/6 Hard Hats` : ''}`);
+        }
+      } else if (hats > 0) {
+        toast(isFree ? `Hard Hat upgrade ×${hats}!` : `${hats}/6 Hard Hats (need 6 for bonus)`);
+      } else {
+        toast(isFree ? `Free Spin (${state.freeSpins} left)` : 'No hit — spin again!');
+      }
+
+      if (totalWin > 0) {
+        state.win = totalWin;
+        profile.lastWin = totalWin;
+      }
+      profile.credits = +(profile.credits + totalWin).toFixed(2);
+      profile.returned = +(profile.returned + totalWin).toFixed(2);
+      if (totalWin > profile.bigWin) profile.bigWin = totalWin;
+
+      if (totalWin >= bet * 6) {
+        renderScene();
+        syncMeters();
+        await showWinCelebration(totalWin, bet);
+      } else if (totalWin >= bet * 2 && !isFree) {
+        renderScene();
+        syncMeters();
+        await animateWinMeter(totalWin, 580);
+      }
+      } catch (err) {
+        console.error('Spin error:', err);
+        toast('Spin recovered — try again!');
+      } finally {
+        state.spinning = false;
+        state.slamRequested = false;
+        stoppedReels = [true, true, true, true, true];
+        reelStrips = [null, null, null, null, null];
+        reelOffsets = [0, 0, 0, 0, 0];
+        reelSpeeds = [0, 0, 0, 0, 0];
+        teaseReels = [null, null, null, null, null];
+        camTargetScale = 1.0;
+        camTargetFocusX = 0.5;
+        renderScene();
+        syncMeters();
+      }
+
+      if (state.freeSpins > 0) {
+        scheduleNextSpin(820);
+      } else if (state.auto) {
+        if (state.autoLeft <= 0) {
+          state.auto = false;
+          state.autoLeft = 0;
+          syncMeters();
+          toast('Auto Spin complete!');
+        } else if (profile.credits >= BETS[profile.betIdx]) {
+          scheduleNextSpin(650);
+        } else {
+          state.auto = false;
+          state.autoLeft = 0;
+          syncMeters();
+          toast('Auto Spin stopped — low credits!');
+        }
+      }
+    };
+
+    // Real Drag-to-Fit pointer handlers
+    const wireDragToFit = () => {
+      const stage = document.getElementById('stage');
+      let drag = null;
+      const startDrag = (e, box, mode) => {
+        if (!document.body.classList.contains('fit-mode')) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const rect = stage.getBoundingClientRect();
+        drag = {
+          box, mode,
+          startX: e.clientX, startY: e.clientY,
+          rect,
+          orig: { ...state.cal }
+        };
+      };
+      ['top', 'reel'].forEach((box) => {
+        const el = document.getElementById(box === 'top' ? 'top-screen' : 'reel-screen');
+        el.addEventListener('pointerdown', (e) => {
+          if (e.target.classList.contains('resize-handle')) startDrag(e, box, 'resize');
+          else startDrag(e, box, 'move');
+        });
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!drag) return;
+        const dx = ((e.clientX - drag.startX) / drag.rect.width) * 100;
+        const dy = ((e.clientY - drag.startY) / drag.rect.height) * 100;
+        const p = drag.box;
+        if (drag.mode === 'move') {
+          state.cal[p + 'X'] = Math.max(0, Math.min(90, +(drag.orig[p + 'X'] + dx).toFixed(1)));
+          state.cal[p + 'Y'] = Math.max(0, Math.min(90, +(drag.orig[p + 'Y'] + dy).toFixed(1)));
+        } else {
+          state.cal[p + 'W'] = Math.max(10, Math.min(90, +(drag.orig[p + 'W'] + dx).toFixed(1)));
+          state.cal[p + 'H'] = Math.max(10, Math.min(80, +(drag.orig[p + 'H'] + dy).toFixed(1)));
+        }
+        applyCal();
+      });
+      window.addEventListener('pointerup', () => {
+        if (!drag) return;
+        drag = null;
+        buildSliders();
+        dbPut('cal', state.cal).catch(() => {});
+      });
+    };
+
+    // Init
+    (async () => {
+      await app.init({
+        background: '#170c08',
+        antialias: true,
+        resolution: Math.max(window.devicePixelRatio || 1, 2),
+        autoDensity: true
+      });
+      document.getElementById('pixi-host').appendChild(app.canvas);
+      reelLayer.mask = maskGfx;
+      worldContainer.addChild(bgLayer, frameLayer, reelLayer, houseLayer, maskGfx, fxLayer);
+      app.stage.addChild(worldContainer);
+
+      // Animation loop for camera zoom, ambient dust, win pulses, symbol/house pops, particles, & popups
+      app.ticker.add((ticker) => {
+        const dt = ticker.deltaMS / 1000;
+        pulseTime += dt;
+
+        // Smooth camera zoom onto anticipation columns + screen micro-shake
+        const { w, h } = getDims();
+        if (w > 0 && h > 0) {
+          camScale += (camTargetScale - camScale) * Math.min(1, dt * 6);
+          camFocusX += (camTargetFocusX - camFocusX) * Math.min(1, dt * 6);
+          shakeAmt = Math.max(0, shakeAmt - dt * 16);
+          const sx = (Math.random() - 0.5) * shakeAmt;
+          const sy = (Math.random() - 0.5) * shakeAmt;
+          worldContainer.pivot.set(w * camFocusX, h * camFocusY);
+          worldContainer.position.set(w * camFocusX + sx, h * camFocusY + sy);
+          worldContainer.scale.set(camScale);
+        }
+
+        // Ambient floating golden dust motes during Free Spins
+        if (state.inFreeSpins && !state.inBlowdown && dustMotes.length < 18 && Math.random() < 0.2 && w > 0) {
+          const dm = new PIXI.Graphics();
+          dm.circle(0, 0, 1.4 + Math.random() * 1.8).fill({ color: 0xfde68a, alpha: 0.7 });
+          dm.position.set(Math.random() * w, h + 4);
+          fxLayer.addChild(dm);
+          dustMotes.push({ node: dm, vy: -(18 + Math.random() * 24), drift: (Math.random() - 0.5) * 14, life: 0, maxLife: 3.5 + Math.random() * 2 });
+        }
+        for (let i = dustMotes.length - 1; i >= 0; i--) {
+          const m = dustMotes[i];
+          m.life += dt;
+          m.node.y += m.vy * dt;
+          m.node.x += Math.sin(pulseTime * 1.5 + i) * m.drift * dt;
+          m.node.alpha = Math.sin((m.life / m.maxLife) * Math.PI) * 0.65;
+          if (m.life >= m.maxLife) {
+            fxLayer.removeChild(m.node);
+            m.node.destroy();
+            dustMotes.splice(i, 1);
+          }
+        }
+
+        let dirty = winCells.size > 0 || state._hasBuzzsawOnGrid || teaseReels.some(Boolean) || Object.keys(houseStates).length > 0;
+        for (const k of Object.keys(frameFlashes)) {
+          frameFlashes[k] = Math.max(0, frameFlashes[k] - dt * 2.2);
+          dirty = true;
+          if (frameFlashes[k] <= 0) delete frameFlashes[k];
+        }
+        for (const k of Object.keys(symbolPops)) {
+          symbolPops[k] = Math.max(0, symbolPops[k] - dt * 3.1);
+          dirty = true;
+          if (symbolPops[k] <= 0) delete symbolPops[k];
+        }
+        for (const k of Object.keys(houseStates)) {
+          const hs = houseStates[k];
+          if (hs.fadeT !== undefined && hs.fadeT < 1) {
+            hs.fadeT = Math.min(1, hs.fadeT + dt * 2.0); // smooth ~0.5s fade-in at 60fps
+            dirty = true;
+          }
+          if (hs.mode === 'drop' && hs.dropT < 1) {
+            hs.dropT = Math.min(1, hs.dropT + dt * 1.65); // smooth ~0.6s gravity fall at 60fps
+            dirty = true;
+          }
+        }
+        if (dirty && (!state.spinning || state.inBlowdown)) renderScene();
+
+        for (let i = rings.length - 1; i >= 0; i--) {
+          const rg = rings[i];
+          rg.life += dt;
+          const u = Math.min(1, rg.life / rg.maxLife);
+          const eased = 1 - Math.pow(1 - u, 3);
+          rg.node.scale.set(0.35 + eased * 1.12);
+          rg.node.alpha = Math.max(0, 1 - u);
+          if (rg.life >= rg.maxLife) {
+            fxLayer.removeChild(rg.node);
+            rg.node.destroy();
+            rings.splice(i, 1);
+          }
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const pt = particles[i];
+          pt.life += dt;
+          pt.vy += pt.gravity * dt;
+          pt.node.x += pt.vx * dt;
+          pt.node.y += pt.vy * dt;
+          pt.node.alpha = Math.max(0, 1 - pt.life / pt.maxLife);
+          if (pt.life >= pt.maxLife) {
+            fxLayer.removeChild(pt.node);
+            pt.node.destroy();
+            particles.splice(i, 1);
+          }
+        }
+
+        for (let i = popups.length - 1; i >= 0; i--) {
+          const p = popups[i];
+          p.life += dt;
+          const t = p.life / p.maxLife;
+          p.node.y = p.startY - t * 38;
+          p.node.alpha = t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3;
+          // Popups ALWAYS scale 1.0 -> 1.24 -> 1.0 (never shrink small!)
+          p.node.scale.set(t < 0.16 ? 1.0 + (t / 0.16) * 0.24 : t < 0.34 ? 1.24 - ((t - 0.16) / 0.18) * 0.24 : 1.0);
+          if (t >= 1) {
+            fxLayer.removeChild(p.node);
+            p.node.destroy();
+            popups.splice(i, 1);
+          }
+        }
+      });
+
+      const ro = new ResizeObserver(() => {
+        const el = document.getElementById('reel-screen');
+        if (el.clientWidth > 0 && el.clientHeight > 0) {
+          app.renderer.resize(el.clientWidth, el.clientHeight);
+          renderScene();
+        }
+      });
+      ro.observe(document.getElementById('reel-screen'));
+
+      // Load saved art & calibration (defaults to ./assets/*.webp)
+      const [cab, top, sym, cal] = await Promise.all([dbGet('cabinet'), dbGet('topbox'), dbGet('symbols'), dbGet('cal')]);
+      if (cal) Object.assign(state.cal, cal);
+      applyCal(); buildSliders();
+      document.getElementById('cabinet-bg').src = cab || DEFAULT_ASSETS.cabinet;
+      document.getElementById('topbox-img').src = top || DEFAULT_ASSETS.topbox;
+      await sliceSheet(sym || DEFAULT_ASSETS.symbols);
+      loadNanoArt();
+      syncMeters();
+      wireDragToFit();
+
+      // Upload bindings
+      const bindUpload = (id, key, onLoad) => document.getElementById(id).addEventListener('change', (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        const reader = new FileReader();
+        reader.onload = async () => { await dbPut(key, reader.result); onLoad(reader.result); toast(`Saved custom ${key}!`); };
+        reader.readAsDataURL(f);
+      });
+      bindUpload('up-cabinet', 'cabinet', (u) => { document.getElementById('cabinet-bg').src = u; });
+      bindUpload('up-topbox', 'topbox', (u) => { document.getElementById('topbox-img').src = u; });
+      bindUpload('up-symbols', 'symbols', (u) => sliceSheet(u));
+
+      document.getElementById('export-pack').onclick = async () => {
+        const pack = {
+          version: 3,
+          cabinet: (await dbGet('cabinet')) || DEFAULT_ASSETS.cabinet,
+          topbox: (await dbGet('topbox')) || DEFAULT_ASSETS.topbox,
+          symbols: (await dbGet('symbols')) || DEFAULT_ASSETS.symbols,
+          cal: state.cal
+        };
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(pack, null, 2)], { type: 'application/json' }));
+        a.download = 'huff-n-puff-artpack.json';
+        a.click();
+      };
+      document.getElementById('import-pack').onchange = async (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        const pack = JSON.parse(await f.text());
+        if (pack.cal) { Object.assign(state.cal, pack.cal); await dbPut('cal', state.cal); applyCal(); buildSliders(); }
+        if (pack.cabinet) { await dbPut('cabinet', pack.cabinet); document.getElementById('cabinet-bg').src = pack.cabinet; }
+        if (pack.topbox) { await dbPut('topbox', pack.topbox); document.getElementById('topbox-img').src = pack.topbox; }
+        if (pack.symbols) { await dbPut('symbols', pack.symbols); await sliceSheet(pack.symbols); }
+        toast('Art Pack imported!');
+      };
+      document.getElementById('reset-art').onclick = async () => {
+        await Promise.all([dbDel('cabinet'), dbDel('topbox'), dbDel('symbols'), dbDel('cal')]);
+        state.cal = { ...PRESETS.cabinet };
+        applyCal(); buildSliders();
+        document.getElementById('cabinet-bg').src = DEFAULT_ASSETS.cabinet;
+        document.getElementById('topbox-img').src = DEFAULT_ASSETS.topbox;
+        await sliceSheet(DEFAULT_ASSETS.symbols);
+        toast('Reset to default art & cabinet alignment.');
+      };
+
+      // Presets & toggles
+      const setPreset = async (name) => {
+        SFX.tap();
+        Object.assign(state.cal, PRESETS[name]);
+        applyCal(); buildSliders();
+        await dbPut('cal', state.cal);
+        toast(`Applied "${name}" preset`);
+      };
+      document.getElementById('preset-cabinet').onclick = () => setPreset('cabinet');
+      document.getElementById('preset-snug').onclick = () => setPreset('snug');
+      document.getElementById('preset-wide').onclick = () => setPreset('wide');
+      document.getElementById('toggle-fit-mode').onclick = (e) => {
+        state.topCover = !state.topCover;
+        e.target.textContent = state.topCover ? 'Top-Box: Cover' : 'Top-Box: Contain';
+        applyCal();
+      };
+      document.getElementById('btn-fit').onclick = (e) => {
+        const on = document.body.classList.toggle('fit-mode');
+        e.target.classList.toggle('active', on);
+        e.target.textContent = on ? '✓ Done Fitting' : '🎯 Fit Screens';
+        toast(on ? 'Drag screens to move or bottom-right corners to resize' : 'Calibration saved');
+      };
+      document.getElementById('btn-hitboxes').onclick = (e) => {
+        const on = document.getElementById('stage').classList.toggle('show-hitboxes');
+        e.target.classList.toggle('active', on);
+      };
+      document.getElementById('btn-art').onclick = () => { buildSliders(); document.getElementById('art-dialog').showModal(); };
+      document.getElementById('btn-math').onclick = () => { syncMeters(); document.getElementById('math-dialog').showModal(); };
+      document.getElementById('btn-mute').onclick = (e) => { state.muted = !state.muted; e.target.textContent = state.muted ? '🔇' : '🔊'; };
+
+      document.getElementById('btn-test-bonus').onclick = () => {
+        document.getElementById('math-dialog').close();
+        if (!state.spinning && state.freeSpins === 0) spin(6);
+      };
+      let demoWinTierIdx = 0;
+      const demoWinMults = [8, 22, 48, 110, 260];
+      document.getElementById('btn-test-win').onclick = () => {
+        document.getElementById('math-dialog').close();
+        if (state.spinning || state.inBlowdown) return;
+        const bet = BETS[profile.betIdx];
+        const m = demoWinMults[demoWinTierIdx % demoWinMults.length];
+        demoWinTierIdx++;
+        showWinCelebration(+(bet * m).toFixed(2), bet);
+      };
+      document.getElementById('btn-test-saws').onclick = () => {
+        document.getElementById('math-dialog').close();
+        if (!state.spinning && state.freeSpins === 0) spin(0, 'roll');
+      };
+      document.getElementById('btn-reset-save').onclick = () => {
+        if (pendingSpinTimer) { clearTimeout(pendingSpinTimer); pendingSpinTimer = null; }
+        Object.assign(profile, defaultProfile());
+        state.win = 0; state.freeSpins = 0; state.fsPlayed = 0; state.inFreeSpins = false; state.inBlowdown = false; state.auto = false; state.autoLeft = 0;
+        profile.lastWin = 0;
+        document.getElementById('status-ribbon').classList.remove('show');
+        clearTimeout(ribbonTimer);
+        teaseReels = [null, null, null, null, null];
+        houseStates = {}; camTargetScale = 1.0; camTargetFocusX = 0.5;
+        document.getElementById('reel-screen').classList.remove('bonus-active');
+        document.getElementById('wolf-overlay').classList.remove('show');
+        winCells.clear();
+        renderScene(); syncMeters();
+        toast('Bankroll & frames reset to $1,000.00');
+      };
+
+      // Controls
+      const startAuto = (count) => {
+        document.getElementById('auto-dialog').close();
+        state.auto = true;
+        state.autoLeft = count;
+        SFX.autoToggle(true);
+        toast(`Auto Spin: ${count} spins started`);
+        syncMeters();
+        if (!state.spinning && !state.inBlowdown && state.freeSpins === 0) spin(0);
+      };
+      document.querySelectorAll('.auto-pick').forEach((btn) => {
+        btn.addEventListener('click', () => startAuto(Number(btn.dataset.count)));
+      });
+      const toggleAuto = () => {
+        if (state.auto) {
+          state.auto = false;
+          state.autoLeft = 0;
+          if (pendingSpinTimer && state.freeSpins === 0) { clearTimeout(pendingSpinTimer); pendingSpinTimer = null; }
+          SFX.autoToggle(false);
+          toast('Auto Spin Stopped');
+          syncMeters();
+          return;
+        }
+        SFX.tap();
+        document.getElementById('auto-dialog').showModal();
+      };
+      const stopAction = () => {
+        SFX.tap();
+        if (state.auto) {
+          state.auto = false;
+          state.autoLeft = 0;
+          if (pendingSpinTimer && state.freeSpins === 0) { clearTimeout(pendingSpinTimer); pendingSpinTimer = null; }
+          toast('Auto Spin Stopped');
+          syncMeters();
+        }
+        if (state.spinning) state.slamRequested = true;
+      };
+      const betDown = () => { profile.betIdx = Math.max(0, profile.betIdx - 1); SFX.betChange(profile.betIdx); syncMeters(); };
+      const betUp = () => { profile.betIdx = Math.min(BETS.length - 1, profile.betIdx + 1); SFX.betChange(profile.betIdx); syncMeters(); };
+      const betCycle = () => { profile.betIdx = (profile.betIdx + 1) % BETS.length; SFX.betChange(profile.betIdx); syncMeters(); };
+      const betMax = () => { profile.betIdx = BETS.length - 1; SFX.betChange(profile.betIdx); syncMeters(); showRibbon(`MAX BET ${fmt(BETS[profile.betIdx])}`, 1500); };
+      const addFunds = () => { SFX.cashAdd(); profile.credits = +(profile.credits + 1000).toFixed(2); syncMeters(); toast('+$1,000.00 added!'); };
+      const cashOut = () => { SFX.tap(); showRibbon(`BANK: ${fmt(profile.credits)} | 🌾${profile.materials.straw} 🪵${profile.materials.wood} 🧱${profile.materials.brick}`, 2800); };
+
+      // Bet & Denom Picker (opened by the far-left physical button!)
+      const fmtBetChip = (v) => v < 1 ? `${Math.round(v * 100)}¢` : `$${Number.isInteger(v) ? v : v.toFixed(2)}`;
+      const refreshBetDialog = () => {
+        const bg = document.getElementById('bet-grid');
+        bg.innerHTML = '';
+        BETS.forEach((amt, idx) => {
+          const b = document.createElement('button');
+          b.className = 'btn' + (idx === profile.betIdx ? ' active' : '');
+          b.textContent = fmtBetChip(amt);
+          b.onclick = () => {
+            profile.betIdx = idx;
+            SFX.betChange(Math.min(idx, 10));
+            syncMeters();
+            toast(`Bet set to ${fmt(amt)} (${profile.denom || '1¢'} denom)`);
+            document.getElementById('bet-dialog').close();
+          };
+          bg.appendChild(b);
+        });
+        document.querySelectorAll('.denom-pick').forEach((d) => {
+          d.classList.toggle('active', d.dataset.denom === (profile.denom || '1¢'));
+        });
+      };
+      document.querySelectorAll('.denom-pick').forEach((d) => {
+        d.addEventListener('click', () => {
+          profile.denom = d.dataset.denom;
+          SFX.tap();
+          refreshBetDialog();
+          saveProfile();
+          toast(`Denom set to ${profile.denom}`);
+        });
+      });
+      const openBetMenu = () => {
+        if (state.spinning) { state.slamRequested = true; return; }
+        SFX.tap();
+        refreshBetDialog();
+        document.getElementById('bet-dialog').showModal();
+      };
+
+      const wire = (id, fn) => document.getElementById(id).addEventListener('click', fn);
+      wire('hs-spin', () => spin(0)); wire('q-spin', () => spin(0));
+      wire('hs-stop', stopAction);
+      wire('hs-auto', toggleAuto); wire('q-auto', toggleAuto);
+      wire('hs-bet', openBetMenu); wire('q-minus', betDown); wire('q-plus', betUp);
+      wire('hs-max', betMax); wire('q-max', betMax);
+      wire('hs-cash', cashOut); wire('q-add', addFunds);
+
+      // Keyboard shortcuts
+      window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT') return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          if (document.getElementById('win-celebrate').classList.contains('show')) { wcSkip = true; return; }
+          if (!e.repeat) spin(0);
+        }
+        else if (e.key === 'a' || e.key === 'A') toggleAuto();
+        else if (e.key === 'ArrowUp') { e.preventDefault(); betUp(); }
+        else if (e.key === 'ArrowDown') { e.preventDefault(); betDown(); }
+        else if (e.key === 'm' || e.key === 'M') betMax();
+        else if (e.key === 'h' || e.key === 'H') document.getElementById('btn-hitboxes').click();
+        else if (e.key === 'Escape') {
+          if (document.getElementById('win-celebrate').classList.contains('show')) { wcSkip = true; return; }
+          stopAction();
+        }
+      });
+
+      // Tiny shared bridge so the upcoming Map/City/Farm/Home/Casino modules can read/update player state
+      window.HuffWorldBridge = {
+        getProfile: () => profile,
+        saveProfile,
+        triggerDemoBonus: () => spin(6)
+      };
+    })();
+  </script>
+</body>
+</html>
