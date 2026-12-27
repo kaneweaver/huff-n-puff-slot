@@ -1,0 +1,16 @@
+{
+  "version": 3,
+  "cabinet": "./assets/cabinet-room.webp",
+  "topbox": "./assets/topbox-banner.webp",
+  "symbols": "./assets/symbols-5x3.webp",
+  "cal": {
+    "topX": 34.3,
+    "topY": 18.2,
+    "topW": 31.4,
+    "topH": 28.6,
+    "reelX": 34.3,
+    "reelY": 48.0,
+    "reelW": 31.4,
+    "reelH": 28.3
+  }
+}
